@@ -1,6 +1,5 @@
-// nx53-splash (v53): Paradox's particle opening, adapted into the app. Plays once per app launch (sessionStorage),
-// tap to skip, ends by 3.0 s (CSS hard stop at 3.5 s), reduced-motion shows a still logo for 1 s.
-// Never blocks startup: the overlay sits outside #app and any error simply dismisses it.
+// nx53-splash: Classic Obsidian Prism opening animation.
+// Plays once per app launch (sessionStorage), tap anywhere to skip, finishes cleanly at 2.55s (CSS safety stop at 3.2s).
 (function () {
   var root = document.getElementById('nx53-splash');
   if (!root) return;
@@ -16,65 +15,72 @@
     setTimeout(remove, 460);
   }
   root.addEventListener('pointerdown', dismiss, { passive: true });
-  timers.push(setTimeout(dismiss, 3000));
+  timers.push(setTimeout(dismiss, 2550));
   try {
-    root.classList.add('nx53-run');
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { timers.push(setTimeout(dismiss, 1000)); return; }
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      timers.push(setTimeout(dismiss, 1000));
+      return;
+    }
     var cv = root.querySelector('canvas'), ctx = cv && cv.getContext && cv.getContext('2d');
-    if (!ctx) throw new Error('no 2d context');
+    if (!ctx) return;
     var W = root.clientWidth || window.innerWidth, H = root.clientHeight || window.innerHeight;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // 1. Draw NEXUS on a small offscreen canvas and keep its ink pixels as targets.
-    var off = document.createElement('canvas'); off.width = 600; off.height = 200;
-    var oc = off.getContext('2d');
-    oc.font = 'bold 110px system-ui, -apple-system, sans-serif';
-    oc.textAlign = 'center'; oc.textBaseline = 'middle';
-    var bw = oc.measureText('NEXUS').width || 380;
-    var k = Math.min(W * 0.76, 460) / bw;           // screen px per offscreen px
-    oc.fillStyle = '#000'; oc.fillRect(0, 0, 600, 200);
-    oc.fillStyle = '#fff'; oc.fillText('NEXUS', 300, 100);
-    var img = oc.getImageData(0, 0, 600, 200).data, pool = [], x, y;
-    for (y = 0; y < 200; y += 3) for (x = 0; x < 600; x += 3)
-      if (img[(y * 600 + x) * 4] > 128) pool.push([(x - 300) * k, (y - 100) * k]);
-    if (!pool.length) throw new Error('no text points');
-    root.style.setProperty('--nx53-sub', Math.round(40 * k + 26) + 'px');
-
-    // 2. ~150 particles, targets spread evenly across the whole word (not just its top rows).
-    var N = Math.min(150, pool.length), COLORS = ['#8b5cf6', '#3b82f6', '#6366f1', '#a855f7', '#60a5fa'], P = [], i;
-    for (i = 0; i < N; i++) {
-      var pt = pool[Math.floor(i * pool.length / N)];
-      var sx = (Math.random() - 0.5) * W * 1.5, sy = (Math.random() - 0.5) * H * 1.5;
-      P.push({ sx: sx, sy: sy, tx: pt[0], ty: pt[1], a0: Math.atan2(sy, sx), r0: Math.hypot(sx, sy),
-        speed: 0.02 + Math.random() * 0.03, color: COLORS[Math.floor(Math.random() * COLORS.length)],
-        size: 2 + Math.random() * 1.6 });
+    var baseR = Math.min(W, H) * 0.28;
+    if (baseR < 110) baseR = 110;
+    if (baseR > 190) baseR = 190;
+    var stars = [], i;
+    for (i = 0; i < 18; i++) {
+      stars.push({
+        a: (i / 18) * Math.PI * 2 + (Math.random() - 0.5) * 0.28,
+        r: baseR * (0.72 + Math.random() * 0.75),
+        s: 1 + Math.random() * 1.4,
+        sp: (i % 2 === 0 ? 1 : -1) * (0.14 + Math.random() * 0.16),
+        c: i % 3 === 0 ? '#EC4899' : i % 3 === 1 ? '#22D3EE' : '#A78BFA'
+      });
     }
 
-    // 3. Swirl and gather over 0-75% of 2.5 s; the "by PARADOX" line fades in from 60% (CSS, same timing).
     var DUR = 2500, t0 = performance.now();
     function frame(now) {
       raf = 0; if (finished) return;
-      var el = now - t0, progress = Math.min(el / DUR, 1);
-      var g = Math.min(progress / 0.75, 1), e = 1 - Math.pow(1 - g, 3), sec = el / 1000;
+      var el = now - t0, p = Math.min(el / DUR, 1), sec = el / 1000;
+      var fadeIn = Math.min(el / 550, 1);
+      var fadeOut = p > 0.8 ? 1 - (p - 0.8) / 0.2 : 1;
+      var alpha = fadeIn * Math.max(0, fadeOut);
+
       ctx.clearRect(0, 0, W, H);
-      ctx.save(); ctx.translate(W / 2, H / 2);
-      for (var q = 0; q < P.length; q++) {
-        var p = P[q], px, py;
-        if (g < 1) {
-          var a = p.a0 + p.speed * 60 * sec, rad = p.r0 * (1 - e);
-          var ex = Math.cos(a) * rad, ey = Math.sin(a) * rad;
-          px = ex + (p.tx - ex) * e; py = ey + (p.ty - ey) * e;
-        } else { px = p.tx; py = p.ty; }
-        ctx.globalAlpha = 0.2; ctx.fillStyle = p.color;          // soft halo, no blur filter
-        ctx.beginPath(); ctx.arc(px, py, p.size * 2.2, 0, 6.2832); ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.beginPath(); ctx.arc(px, py, p.size * 0.7, 0, 6.2832); ctx.fill();
+      ctx.save();
+      ctx.translate(W / 2, H / 2 - 22);
+
+      // Subtle concentric orbital arcs
+      ctx.globalAlpha = 0.22 * alpha;
+      ctx.strokeStyle = '#8B5CF6';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, baseR, sec * 0.55, sec * 0.55 + Math.PI * 1.25);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.16 * alpha;
+      ctx.strokeStyle = '#EC4899';
+      ctx.beginPath();
+      ctx.arc(0, 0, baseR * 1.24, -sec * 0.38 + 1.1, -sec * 0.38 + 1.1 + Math.PI * 0.95);
+      ctx.stroke();
+
+      // Subtle drifting prism starlight points
+      for (i = 0; i < stars.length; i++) {
+        var st = stars[i], ang = st.a + st.sp * sec;
+        var sx = Math.cos(ang) * st.r, sy = Math.sin(ang) * st.r;
+        ctx.globalAlpha = (0.28 + 0.25 * Math.sin(sec * 2.5 + i)) * alpha;
+        ctx.fillStyle = st.c;
+        ctx.beginPath();
+        ctx.arc(sx, sy, st.s, 0, 6.2832);
+        ctx.fill();
       }
       ctx.restore();
-      if (progress < 1) raf = requestAnimationFrame(frame);
-      else timers.push(setTimeout(dismiss, 100));
+
+      if (p < 1) raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
   } catch (err) {
