@@ -1,0 +1,122 @@
+/* Nexus Modular Ad & Sponsor Slots (nx80ads.css) — Obsidian Prism Theme */
+.nx80-ad-slot {
+  position: relative;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(139, 108, 255, 0.22);
+  background: linear-gradient(135deg, rgba(17, 20, 34, 0.92), rgba(24, 20, 42, 0.88));
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+  color: #F4F6FB;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.nx80-ad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.nx80-ad-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #A9B3CC;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.nx80-ad-close {
+  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  color: #A9B3CC;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nx80-ad-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+
+.nx80-ad-body {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nx80-sponsor-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+}
+
+.nx80-sponsor-img {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.nx80-sponsor-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.nx80-sponsor-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #F4F6FB;
+  margin: 0 0 2px;
+}
+
+.nx80-sponsor-desc {
+  font-size: 12px;
+  color: #98A2BA;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.nx80-sponsor-cta {
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #7C5CFF, #EC4899);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.nx80-ad-placeholder {
+  width: 100%;
+  padding: 14px 10px;
+  border-radius: 12px;
+  border: 1px dashed rgba(139, 108, 255, 0.35);
+  text-align: center;
+  font-size: 12px;
+  color: #98A2BA;
+}
+
+#vgrid > .nx80-ad-slot {
+  grid-column: 1 / -1;
+}

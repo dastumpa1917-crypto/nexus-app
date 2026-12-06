@@ -8774,7 +8774,7 @@ export default {
       }
       catch (e) { return J({ error: 'Server error: ' + (e && e.message || e) }, 500); }
     }
-    if (url.pathname === '/worker.js' || url.pathname === '/tab-site.json') return new Response('Not found', { status: 404 });
+    if (url.pathname === '/worker.js' || url.pathname === '/wrangler.toml') return new Response('Not found', { status: 404 });
     // v26: every app download link serves the current APK with the right type (not the SPA page)
     if (url.pathname === '/download/version') return new Response(JSON.stringify(NX_APK), { headers: { 'content-type': 'application/json', 'cache-control': 'no-cache' } });
     if (url.pathname === '/download' || url.pathname === '/download/' || url.pathname === '/download/nexus.apk' || /^\/nexus[^/]*\.apk$/i.test(url.pathname)) {

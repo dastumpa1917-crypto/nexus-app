@@ -3,7 +3,7 @@
 // JS: terser (compress + mangle LOCAL names only; globals, property names and strings untouched; comments + console.debug stripped)
 // CSS: csso (no restructuring, just whitespace/comments/shorthand-safe minify)
 // HTML: html-minifier-terser (whitespace + comments), script/style ?v= replaced by a content hash so phones fetch the new files.
-// worker.js (server code), tab-site.json, images, APKs: copied unchanged.
+// worker.js (server code), images, media, and static assets: copied unchanged.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -16,7 +16,7 @@ import { minify as htmlMin } from 'html-minifier-terser';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(HERE, '../src');
 const OUT = path.resolve(HERE, '../site');
-const COPY_AS_IS = new Set(['worker.js', 'tab-site.json']);
+const COPY_AS_IS = new Set(['worker.js']);
 
 function walk(dir, base = dir) {
   const out = [];

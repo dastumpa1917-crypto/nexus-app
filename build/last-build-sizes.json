@@ -1,21 +1,21 @@
 {
- "built_at": "2026-12-06T17:15:21.153Z",
+ "built_at": "2026-12-06T18:41:15.093Z",
  "files": [
   {
    "rel": "app.js",
    "how": "terser",
    "raw": 241319,
-   "rawGz": 68622,
+   "rawGz": 68957,
    "out": 205371,
-   "outGz": 61622
+   "outGz": 61885
   },
   {
    "rel": "fx/nx61_intro.mp4",
    "how": "copy",
    "raw": 651018,
-   "rawGz": 649215,
+   "rawGz": 649336,
    "out": 651018,
-   "outGz": 649215
+   "outGz": 649336
   },
   {
    "rel": "icon-192.png",
@@ -29,145 +29,145 @@
    "rel": "icon-512.png",
    "how": "copy",
    "raw": 122120,
-   "rawGz": 116288,
+   "rawGz": 116409,
    "out": 122120,
-   "outGz": 116288
+   "outGz": 116409
   },
   {
    "rel": "index.html",
    "how": "html-minifier",
-   "raw": 5277,
-   "rawGz": 1191,
-   "out": 6000,
-   "outGz": 1894
+   "raw": 5404,
+   "rawGz": 1204,
+   "out": 6151,
+   "outGz": 1915
   },
   {
    "rel": "lib/jsQR.js",
    "how": "terser",
    "raw": 256885,
-   "rawGz": 56829,
+   "rawGz": 56888,
    "out": 132096,
-   "outGz": 46611
+   "outGz": 46783
   },
   {
    "rel": "lib/qrcode.js",
    "how": "terser",
    "raw": 56694,
-   "rawGz": 11653,
+   "rawGz": 11728,
    "out": 21362,
-   "outGz": 7586
+   "outGz": 7635
   },
   {
    "rel": "lib/supabase.js",
    "how": "terser",
    "raw": 222811,
-   "rawGz": 57029,
+   "rawGz": 57079,
    "out": 221926,
-   "outGz": 57249
+   "outGz": 57383
   },
   {
    "rel": "logo.svg",
    "how": "copy",
    "raw": 823,
-   "rawGz": 365,
+   "rawGz": 366,
    "out": 823,
-   "outGz": 365
+   "outGz": 366
   },
   {
    "rel": "manifest.json",
    "how": "json",
    "raw": 279,
-   "rawGz": 180,
+   "rawGz": 183,
    "out": 255,
-   "outGz": 175
+   "outGz": 179
   },
   {
    "rel": "nx0.js",
    "how": "terser",
    "raw": 8609,
-   "rawGz": 3167,
+   "rawGz": 3186,
    "out": 7544,
-   "outGz": 2901
+   "outGz": 2913
   },
   {
    "rel": "nx10.js",
    "how": "terser",
    "raw": 27953,
-   "rawGz": 9189,
+   "rawGz": 9251,
    "out": 24177,
-   "outGz": 7906
+   "outGz": 7957
   },
   {
    "rel": "nx11.js",
    "how": "terser",
    "raw": 18220,
-   "rawGz": 6189,
+   "rawGz": 6214,
    "out": 15429,
-   "outGz": 5497
+   "outGz": 5528
   },
   {
    "rel": "nx12.js",
    "how": "terser",
    "raw": 19657,
-   "rawGz": 6592,
+   "rawGz": 6623,
    "out": 17025,
-   "outGz": 5921
+   "outGz": 5959
   },
   {
    "rel": "nx13.js",
    "how": "terser",
    "raw": 23669,
-   "rawGz": 7865,
+   "rawGz": 7923,
    "out": 20241,
-   "outGz": 7063
+   "outGz": 7091
   },
   {
    "rel": "nx14.js",
    "how": "terser",
    "raw": 77776,
-   "rawGz": 21757,
+   "rawGz": 21848,
    "out": 67595,
-   "outGz": 19548
+   "outGz": 19607
   },
   {
    "rel": "nx15.js",
    "how": "terser",
    "raw": 15169,
-   "rawGz": 5027,
+   "rawGz": 5047,
    "out": 13109,
-   "outGz": 4576
+   "outGz": 4594
   },
   {
    "rel": "nx16.js",
    "how": "terser",
    "raw": 7188,
-   "rawGz": 3086,
+   "rawGz": 3087,
    "out": 5347,
-   "outGz": 2528
+   "outGz": 2543
   },
   {
    "rel": "nx17.js",
    "how": "terser",
    "raw": 12770,
-   "rawGz": 4261,
+   "rawGz": 4279,
    "out": 10773,
-   "outGz": 3744
+   "outGz": 3765
   },
   {
    "rel": "nx18.js",
    "how": "terser",
    "raw": 8392,
-   "rawGz": 3356,
+   "rawGz": 3374,
    "out": 7103,
-   "outGz": 2930
+   "outGz": 2944
   },
   {
    "rel": "nx19.js",
    "how": "terser",
    "raw": 14927,
-   "rawGz": 4819,
+   "rawGz": 4822,
    "out": 12848,
-   "outGz": 4393
+   "outGz": 4401
   },
   {
    "rel": "nx2.css",
@@ -175,143 +175,143 @@
    "raw": 13343,
    "rawGz": 3468,
    "out": 13107,
-   "outGz": 3375
+   "outGz": 3377
   },
   {
    "rel": "nx2.js",
    "how": "terser",
    "raw": 62320,
-   "rawGz": 18189,
+   "rawGz": 18268,
    "out": 50686,
-   "outGz": 15894
+   "outGz": 15952
   },
   {
    "rel": "nx20.js",
    "how": "terser",
    "raw": 5718,
-   "rawGz": 2296,
+   "rawGz": 2292,
    "out": 4130,
-   "outGz": 1878
+   "outGz": 1874
   },
   {
    "rel": "nx21.js",
    "how": "terser",
    "raw": 4866,
-   "rawGz": 1951,
+   "rawGz": 1948,
    "out": 3570,
-   "outGz": 1560
+   "outGz": 1563
   },
   {
    "rel": "nx22.js",
    "how": "terser",
    "raw": 48902,
-   "rawGz": 14605,
+   "rawGz": 14677,
    "out": 41332,
-   "outGz": 13343
+   "outGz": 13400
   },
   {
    "rel": "nx23.js",
    "how": "terser",
    "raw": 11651,
-   "rawGz": 4399,
+   "rawGz": 4400,
    "out": 9599,
-   "outGz": 3862
+   "outGz": 3871
   },
   {
    "rel": "nx24.js",
    "how": "terser",
    "raw": 29445,
-   "rawGz": 9408,
+   "rawGz": 9465,
    "out": 23185,
-   "outGz": 7882
+   "outGz": 7927
   },
   {
    "rel": "nx25.js",
    "how": "terser",
    "raw": 23678,
-   "rawGz": 7451,
+   "rawGz": 7497,
    "out": 18513,
-   "outGz": 6138
+   "outGz": 6186
   },
   {
    "rel": "nx26.js",
    "how": "terser",
    "raw": 13245,
-   "rawGz": 4709,
+   "rawGz": 4716,
    "out": 10167,
-   "outGz": 3933
+   "outGz": 3946
   },
   {
    "rel": "nx27.js",
    "how": "terser",
    "raw": 7295,
-   "rawGz": 2973,
+   "rawGz": 2974,
    "out": 5790,
-   "outGz": 2547
+   "outGz": 2548
   },
   {
    "rel": "nx28.js",
    "how": "terser",
    "raw": 10173,
-   "rawGz": 3832,
+   "rawGz": 3844,
    "out": 8140,
-   "outGz": 3326
+   "outGz": 3340
   },
   {
    "rel": "nx29.js",
    "how": "terser",
    "raw": 8261,
-   "rawGz": 3362,
+   "rawGz": 3370,
    "out": 6429,
-   "outGz": 2848
+   "outGz": 2854
   },
   {
    "rel": "nx3.js",
    "how": "terser",
    "raw": 15325,
-   "rawGz": 5142,
+   "rawGz": 5168,
    "out": 13726,
-   "outGz": 4819
+   "outGz": 4837
   },
   {
    "rel": "nx30.js",
    "how": "terser",
    "raw": 3347,
-   "rawGz": 1530,
+   "rawGz": 1534,
    "out": 2846,
-   "outGz": 1358
+   "outGz": 1361
   },
   {
    "rel": "nx31.js",
    "how": "terser",
    "raw": 7245,
-   "rawGz": 2879,
+   "rawGz": 2886,
    "out": 6009,
-   "outGz": 2568
+   "outGz": 2581
   },
   {
    "rel": "nx32.js",
    "how": "terser",
    "raw": 23136,
-   "rawGz": 7825,
+   "rawGz": 7841,
    "out": 19599,
-   "outGz": 6937
+   "outGz": 6951
   },
   {
    "rel": "nx33.js",
    "how": "terser",
    "raw": 9525,
-   "rawGz": 3825,
+   "rawGz": 3818,
    "out": 8340,
-   "outGz": 3500
+   "outGz": 3507
   },
   {
    "rel": "nx34.js",
    "how": "terser",
    "raw": 11067,
-   "rawGz": 4301,
+   "rawGz": 4310,
    "out": 7782,
-   "outGz": 3290
+   "outGz": 3300
   },
   {
    "rel": "nx35.js",
@@ -319,261 +319,261 @@
    "raw": 11220,
    "rawGz": 3480,
    "out": 9511,
-   "outGz": 3133
+   "outGz": 3138
   },
   {
    "rel": "nx36.js",
    "how": "terser",
    "raw": 4859,
-   "rawGz": 2221,
+   "rawGz": 2231,
    "out": 4046,
-   "outGz": 1992
+   "outGz": 2005
   },
   {
    "rel": "nx37.js",
    "how": "terser",
    "raw": 13577,
-   "rawGz": 5294,
+   "rawGz": 5345,
    "out": 11056,
-   "outGz": 4609
+   "outGz": 4643
   },
   {
    "rel": "nx38.js",
    "how": "terser",
    "raw": 12488,
-   "rawGz": 4795,
+   "rawGz": 4799,
    "out": 10569,
-   "outGz": 4240
+   "outGz": 4257
   },
   {
    "rel": "nx39.js",
    "how": "terser",
    "raw": 10466,
-   "rawGz": 3912,
+   "rawGz": 3915,
    "out": 8467,
-   "outGz": 3378
+   "outGz": 3390
   },
   {
    "rel": "nx4.js",
    "how": "terser",
    "raw": 16334,
-   "rawGz": 5662,
+   "rawGz": 5703,
    "out": 14019,
-   "outGz": 5088
+   "outGz": 5113
   },
   {
    "rel": "nx40.js",
    "how": "terser",
    "raw": 9643,
-   "rawGz": 3907,
+   "rawGz": 3915,
    "out": 7186,
-   "outGz": 3157
+   "outGz": 3169
   },
   {
    "rel": "nx41.js",
    "how": "terser",
    "raw": 9170,
-   "rawGz": 3343,
+   "rawGz": 3332,
    "out": 6845,
-   "outGz": 2641
+   "outGz": 2638
   },
   {
    "rel": "nx42.js",
    "how": "terser",
    "raw": 16605,
-   "rawGz": 5768,
+   "rawGz": 5783,
    "out": 12368,
-   "outGz": 4686
+   "outGz": 4698
   },
   {
    "rel": "nx43.js",
    "how": "terser",
    "raw": 7167,
-   "rawGz": 3219,
+   "rawGz": 3243,
    "out": 5371,
-   "outGz": 2594
+   "outGz": 2613
   },
   {
    "rel": "nx44.js",
    "how": "terser",
    "raw": 3700,
-   "rawGz": 1738,
+   "rawGz": 1735,
    "out": 2707,
-   "outGz": 1401
+   "outGz": 1403
   },
   {
    "rel": "nx45.js",
    "how": "terser",
    "raw": 6422,
-   "rawGz": 2651,
+   "rawGz": 2672,
    "out": 4966,
-   "outGz": 2138
+   "outGz": 2146
   },
   {
    "rel": "nx46.js",
    "how": "terser",
    "raw": 11060,
-   "rawGz": 4171,
+   "rawGz": 4194,
    "out": 9009,
-   "outGz": 3619
+   "outGz": 3653
   },
   {
    "rel": "nx47.js",
    "how": "terser",
    "raw": 12820,
-   "rawGz": 4525,
+   "rawGz": 4527,
    "out": 9968,
-   "outGz": 3854
+   "outGz": 3872
   },
   {
    "rel": "nx48.js",
    "how": "terser",
    "raw": 5691,
-   "rawGz": 2546,
+   "rawGz": 2572,
    "out": 4568,
-   "outGz": 2190
+   "outGz": 2215
   },
   {
    "rel": "nx49.js",
    "how": "terser",
    "raw": 7867,
-   "rawGz": 2940,
+   "rawGz": 2951,
    "out": 6087,
-   "outGz": 2503
+   "outGz": 2513
   },
   {
    "rel": "nx5.js",
    "how": "terser",
    "raw": 12710,
-   "rawGz": 4520,
+   "rawGz": 4518,
    "out": 10248,
-   "outGz": 3832
+   "outGz": 3842
   },
   {
    "rel": "nx50.js",
    "how": "terser",
    "raw": 5014,
-   "rawGz": 2030,
+   "rawGz": 2036,
    "out": 4002,
-   "outGz": 1705
+   "outGz": 1707
   },
   {
    "rel": "nx50anim.css",
    "how": "csso",
    "raw": 3690,
-   "rawGz": 1539,
+   "rawGz": 1520,
    "out": 2532,
-   "outGz": 906
+   "outGz": 900
   },
   {
    "rel": "nx50anim.js",
    "how": "terser",
    "raw": 1850,
-   "rawGz": 894,
+   "rawGz": 897,
    "out": 980,
-   "outGz": 565
+   "outGz": 567
   },
   {
    "rel": "nx51.js",
    "how": "terser",
    "raw": 13138,
-   "rawGz": 4860,
+   "rawGz": 4874,
    "out": 10818,
-   "outGz": 4254
+   "outGz": 4278
   },
   {
    "rel": "nx51cos.css",
    "how": "csso",
    "raw": 15174,
-   "rawGz": 4027,
+   "rawGz": 4026,
    "out": 14383,
-   "outGz": 3670
+   "outGz": 3669
   },
   {
    "rel": "nx51cos.js",
    "how": "terser",
    "raw": 8857,
-   "rawGz": 3289,
+   "rawGz": 3304,
    "out": 6260,
-   "outGz": 2509
+   "outGz": 2522
   },
   {
    "rel": "nx52.js",
    "how": "terser",
    "raw": 9754,
-   "rawGz": 3605,
+   "rawGz": 3627,
    "out": 7644,
-   "outGz": 3081
+   "outGz": 3092
   },
   {
    "rel": "nx53.js",
    "how": "terser",
    "raw": 13358,
-   "rawGz": 4811,
+   "rawGz": 4837,
    "out": 10549,
-   "outGz": 4093
+   "outGz": 4099
   },
   {
    "rel": "nx53splash.css",
    "how": "csso",
    "raw": 5145,
-   "rawGz": 1656,
+   "rawGz": 1663,
    "out": 4539,
-   "outGz": 1448
+   "outGz": 1450
   },
   {
    "rel": "nx53splash.js",
    "how": "terser",
    "raw": 3312,
-   "rawGz": 1402,
+   "rawGz": 1411,
    "out": 1861,
-   "outGz": 1006
+   "outGz": 1008
   },
   {
    "rel": "nx54.js",
    "how": "terser",
    "raw": 5439,
-   "rawGz": 2269,
+   "rawGz": 2278,
    "out": 3830,
-   "outGz": 1769
+   "outGz": 1775
   },
   {
    "rel": "nx54profile.css",
    "how": "csso",
    "raw": 878,
-   "rawGz": 546,
+   "rawGz": 544,
    "out": 284,
-   "outGz": 223
+   "outGz": 222
   },
   {
    "rel": "nx55.js",
    "how": "terser",
    "raw": 7831,
-   "rawGz": 3044,
+   "rawGz": 3051,
    "out": 6300,
-   "outGz": 2627
+   "outGz": 2633
   },
   {
    "rel": "nx55plus.js",
    "how": "terser",
    "raw": 15328,
-   "rawGz": 5211,
+   "rawGz": 5212,
    "out": 12265,
-   "outGz": 4397
+   "outGz": 4395
   },
   {
    "rel": "nx56.js",
    "how": "terser",
    "raw": 16399,
-   "rawGz": 5770,
+   "rawGz": 5821,
    "out": 13768,
-   "outGz": 5092
+   "outGz": 5140
   },
   {
    "rel": "nx56profile.css",
    "how": "csso",
    "raw": 1357,
-   "rawGz": 752,
+   "rawGz": 754,
    "out": 781,
    "outGz": 409
   },
@@ -581,23 +581,23 @@
    "rel": "nx57.js",
    "how": "terser",
    "raw": 6846,
-   "rawGz": 2857,
+   "rawGz": 2872,
    "out": 5567,
-   "outGz": 2492
+   "outGz": 2512
   },
   {
    "rel": "nx57gear.js",
    "how": "terser",
    "raw": 953,
-   "rawGz": 542,
+   "rawGz": 540,
    "out": 514,
-   "outGz": 332
+   "outGz": 333
   },
   {
    "rel": "nx57profile.css",
    "how": "csso",
    "raw": 606,
-   "rawGz": 394,
+   "rawGz": 392,
    "out": 424,
    "outGz": 276
   },
@@ -605,153 +605,153 @@
    "rel": "nx58.js",
    "how": "terser",
    "raw": 34774,
-   "rawGz": 10937,
+   "rawGz": 10989,
    "out": 28370,
-   "outGz": 9451
+   "outGz": 9499
   },
   {
    "rel": "nx58profile.css",
    "how": "csso",
    "raw": 840,
-   "rawGz": 474,
+   "rawGz": 470,
    "out": 202,
-   "outGz": 137
+   "outGz": 136
   },
   {
    "rel": "nx59.js",
    "how": "terser",
    "raw": 38602,
-   "rawGz": 11822,
+   "rawGz": 11879,
    "out": 33546,
-   "outGz": 10549
+   "outGz": 10595
   },
   {
    "rel": "nx59bar.css",
    "how": "csso",
    "raw": 373,
-   "rawGz": 221,
+   "rawGz": 222,
    "out": 368,
-   "outGz": 218
+   "outGz": 219
   },
   {
    "rel": "nx59bar.js",
    "how": "terser",
    "raw": 532,
-   "rawGz": 350,
+   "rawGz": 354,
    "out": 521,
-   "outGz": 343
+   "outGz": 347
   },
   {
    "rel": "nx6.js",
    "how": "terser",
    "raw": 62942,
-   "rawGz": 19514,
+   "rawGz": 19611,
    "out": 50227,
-   "outGz": 16729
+   "outGz": 16836
   },
   {
    "rel": "nx60.js",
    "how": "terser",
    "raw": 37446,
-   "rawGz": 11481,
+   "rawGz": 11545,
    "out": 32126,
-   "outGz": 10347
+   "outGz": 10377
   },
   {
    "rel": "nx61.js",
    "how": "terser",
    "raw": 28543,
-   "rawGz": 8969,
+   "rawGz": 9024,
    "out": 24267,
-   "outGz": 7866
+   "outGz": 7909
   },
   {
    "rel": "nx61intro.css",
    "how": "csso",
    "raw": 1294,
-   "rawGz": 629,
+   "rawGz": 628,
    "out": 1286,
-   "outGz": 622
+   "outGz": 620
   },
   {
    "rel": "nx61intro.js",
    "how": "terser",
    "raw": 1972,
-   "rawGz": 879,
+   "rawGz": 884,
    "out": 1707,
-   "outGz": 797
+   "outGz": 800
   },
   {
    "rel": "nx65plus2.js",
    "how": "terser",
    "raw": 15289,
-   "rawGz": 5678,
+   "rawGz": 5679,
    "out": 11621,
-   "outGz": 4650
+   "outGz": 4656
   },
   {
    "rel": "nx66creator.js",
    "how": "terser",
    "raw": 19536,
-   "rawGz": 6663,
+   "rawGz": 6679,
    "out": 15169,
-   "outGz": 5650
+   "outGz": 5645
   },
   {
    "rel": "nx67snap.js",
    "how": "terser",
    "raw": 16595,
-   "rawGz": 5572,
+   "rawGz": 5582,
    "out": 13416,
-   "outGz": 4595
+   "outGz": 4601
   },
   {
    "rel": "nx68instants.js",
    "how": "terser",
    "raw": 7616,
-   "rawGz": 3134,
+   "rawGz": 3145,
    "out": 5249,
-   "outGz": 2355
+   "outGz": 2361
   },
   {
    "rel": "nx69instants.js",
    "how": "terser",
    "raw": 22321,
-   "rawGz": 7198,
+   "rawGz": 7244,
    "out": 17571,
-   "outGz": 5930
+   "outGz": 5966
   },
   {
    "rel": "nx7.js",
    "how": "terser",
    "raw": 11529,
-   "rawGz": 4124,
+   "rawGz": 4149,
    "out": 9604,
-   "outGz": 3652
+   "outGz": 3669
   },
   {
    "rel": "nx70quickl.js",
    "how": "terser",
    "raw": 34387,
-   "rawGz": 11370,
+   "rawGz": 11432,
    "out": 25546,
-   "outGz": 9000
+   "outGz": 9048
   },
   {
    "rel": "nx71quickl.js",
    "how": "terser",
    "raw": 20346,
-   "rawGz": 6298,
+   "rawGz": 6321,
    "out": 16184,
-   "outGz": 5136
+   "outGz": 5151
   },
   {
    "rel": "nx72notes.js",
    "how": "terser",
    "raw": 11623,
-   "rawGz": 4269,
+   "rawGz": 4265,
    "out": 9174,
-   "outGz": 3510
+   "outGz": 3513
   },
   {
    "rel": "nx73pfp.js",
@@ -759,101 +759,117 @@
    "raw": 989,
    "rawGz": 554,
    "out": 639,
-   "outGz": 390
+   "outGz": 388
   },
   {
    "rel": "nx76song.js",
    "how": "terser",
    "raw": 7391,
-   "rawGz": 2953,
+   "rawGz": 2959,
    "out": 5719,
-   "outGz": 2392
+   "outGz": 2399
   },
   {
    "rel": "nx77music.js",
    "how": "terser",
    "raw": 1647,
-   "rawGz": 913,
+   "rawGz": 908,
    "out": 1150,
-   "outGz": 682
+   "outGz": 686
   },
   {
    "rel": "nx79redesign.css",
    "how": "csso",
    "raw": 14595,
-   "rawGz": 4334,
+   "rawGz": 4337,
    "out": 11920,
-   "outGz": 3358
+   "outGz": 3357
   },
   {
    "rel": "nx8.js",
    "how": "terser",
    "raw": 23254,
-   "rawGz": 7420,
+   "rawGz": 7475,
    "out": 18407,
-   "outGz": 6332
+   "outGz": 6357
+  },
+  {
+   "rel": "nx80ads.css",
+   "how": "csso",
+   "raw": 2255,
+   "rawGz": 849,
+   "out": 1737,
+   "outGz": 713
+  },
+  {
+   "rel": "nx80ads.js",
+   "how": "terser",
+   "raw": 8720,
+   "rawGz": 2548,
+   "out": 5076,
+   "outGz": 1837
   },
   {
    "rel": "nx9.js",
    "how": "terser",
    "raw": 23935,
-   "rawGz": 6989,
+   "rawGz": 7036,
    "out": 21250,
-   "outGz": 6511
+   "outGz": 6545
+  },
+  {
+   "rel": "nx_config.js",
+   "how": "terser",
+   "raw": 3864,
+   "rawGz": 1521,
+   "out": 2271,
+   "outGz": 1048
   },
   {
    "rel": "nx_supabase.js",
    "how": "terser",
    "raw": 54308,
-   "rawGz": 11954,
+   "rawGz": 11972,
    "out": 35223,
-   "outGz": 9195
+   "outGz": 9210
   },
   {
    "rel": "styles.css",
    "how": "csso",
    "raw": 47048,
-   "rawGz": 10332,
+   "rawGz": 10340,
    "out": 46225,
-   "outGz": 10062
+   "outGz": 10063
   },
   {
    "rel": "sw.js",
    "how": "terser",
    "raw": 1319,
-   "rawGz": 642,
+   "rawGz": 643,
    "out": 879,
-   "outGz": 455
-  },
-  {
-   "rel": "tab-site.json",
-   "how": "copy",
-   "raw": 305,
-   "rawGz": 206,
-   "out": 305,
-   "outGz": 206
+   "outGz": 452
   },
   {
    "rel": "theme.css",
    "how": "csso",
    "raw": 23983,
-   "rawGz": 6501,
+   "rawGz": 6513,
    "out": 22813,
-   "outGz": 6010
+   "outGz": 6018
   },
   {
    "rel": "worker.js",
    "how": "copy",
    "raw": 887599,
-   "rawGz": 241571,
+   "rawGz": 242506,
    "out": 887599,
-   "outGz": 241571
+   "outGz": 242506
   }
  ],
  "total": {
-  "raw": 2197894,
-  "rawGz": 659321,
-  "min": 1745822,
-  "minGz": 574035
+  "raw": 2212860,
+  "rawGz": 666500,
+  "min": 1755057,
+  "minGz": 579773
  }
 }
