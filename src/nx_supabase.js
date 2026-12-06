@@ -1,0 +1,1147 @@
+/* Nexus Supabase Client & Realtime Adapter (100% independent Supabase backend)
+   Public client config ONLY — never place secret or service_role keys here. */
+(function () {
+  'use strict';
+  if (window.NXSB) return;
+
+  const SUPABASE_URL = 'https://sjiqoutzldthztgtqajd.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Y-bIcM5F3q3FV6ZWiTTAQQ_V9StRbgD';
+
+  const create = window.supabase && window.supabase.createClient;
+  const sb = create ? create(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  }) : null;
+
+  const uuidByNum = new Map();
+  const numByUuid = new Map();
+  const profByUuid = new Map();
+  const profByNum = new Map();
+  let rtChannel = null;
+  let meRow = null;
+  const myChKey = () => 'nx_my_channel_' + (meRow ? meRow.id : 'anon');
+
+  function mapProf(row) {
+    if (!row) return null;
+    const p = {
+      id: Number(row.numeric_id),
+      _uuid: row.id,
+      username: row.username || 'user',
+      display_name: row.display_name || row.username || 'Nexus User',
+      avatar: row.avatar || 'p:1',
+      banner: row.banner || '#7C5CFF',
+      bio: row.bio || '',
+      note: row.note || '',
+      status: row.status || 'online',
+      age_group: row.age_group || '18+',
+      friend_code: row.friend_code || ('NX-' + String(row.id || '').slice(0, 6).toUpperCase()),
+      discoverable: row.discoverable ? 1 : 0,
+      role: row.role || 'user',
+      verified: !!row.verified,
+      last_seen: row.last_seen ? Date.parse(row.last_seen) : Date.now(),
+      created_at: row.created_at ? Date.parse(row.created_at) : Date.now()
+    };
+    if (p.id && p._uuid) {
+      uuidByNum.set(p.id, p._uuid);
+      numByUuid.set(p._uuid, p.id);
+      profByUuid.set(p._uuid, p);
+      profByNum.set(p.id, p);
+    }
+    return p;
+  }
+
+  async function fetchProfilesByUuids(uuids) {
+    const missing = [...new Set((uuids || []).filter(Boolean))].filter(u => !profByUuid.has(u));
+    if (missing.length && sb) {
+      const { data } = await sb.from('profiles').select('*').in('id', missing);
+      (data || []).forEach(mapProf);
+    }
+    return uuids.map(u => profByUuid.get(u)).filter(Boolean);
+  }
+
+  async function fetchProfileByNumOrUuid(id) {
+    if (!id) return null;
+    if (typeof id === 'string' && id.includes('-')) {
+      if (profByUuid.has(id)) return profByUuid.get(id);
+      const { data } = await sb.from('profiles').select('*').eq('id', id).maybeSingle();
+      return data ? mapProf(data) : null;
+    }
+    const n = Number(id);
+    if (profByNum.has(n)) return profByNum.get(n);
+    const { data } = await sb.from('profiles').select('*').eq('numeric_id', n).maybeSingle();
+    return data ? mapProf(data) : null;
+  }
+
+  async function ensureMe() {
+    if (!sb) throw new Error('Supabase client failed to load');
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session || !session.user) { meRow = null; return null; }
+    const u = session.user;
+    let { data, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
+    if (!data && !error) {
+      const meta = u.user_metadata || {};
+      const base = String(meta.username || (u.email || 'user').split('@')[0] || 'user').toLowerCase().replace(/[^a-z0-9_.]/g, '_').slice(0, 16) || 'user';
+      const un = base + '_' + u.id.slice(0, 4);
+      const row = {
+        id: u.id,
+        username: un,
+        display_name: String(meta.display_name || meta.full_name || base).slice(0, 32),
+        avatar: meta.avatar_url || 'p:1',
+        age_group: meta.age_group === 'u18' ? 'u18' : '18+',
+        friend_code: 'NX-' + u.id.replace(/-/g, '').slice(0, 6).toUpperCase()
+      };
+      const ins = await sb.from('profiles').upsert(row, { onConflict: 'id' }).select('*').single();
+      data = ins.data;
+    }
+    if (!data) throw new Error('Could not load your profile. Make sure the Supabase SQL schema is applied.');
+    meRow = data;
+    return mapProf(data);
+  }
+
+  /* ---------- Client-side <canvas> WebP compression (~150 KB target) ---------- */
+  async function compressWebP(file, maxDim = 1280, square = false, targetBytes = 155000) {
+    if (!file) return null;
+    if (typeof file === 'string') return file;
+    if (file.type === 'image/gif' && file.size <= targetBytes) {
+      return await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result));
+        fr.onerror = () => rej(new Error('Could not read image'));
+        fr.readAsDataURL(file);
+      });
+    }
+    const objUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => rej(new Error('Could not decode image'));
+        im.src = objUrl;
+      });
+      let w = img.naturalWidth || img.width || 640;
+      let h = img.naturalHeight || img.height || 640;
+      let sx = 0, sy = 0, sw = w, sh = h;
+      if (square) {
+        const m = Math.min(w, h);
+        sx = (w - m) / 2; sy = (h - m) / 2; sw = sh = m; w = h = m;
+      }
+      let scale = Math.min(1, maxDim / Math.max(w, h));
+      let cw = Math.max(64, Math.round(w * scale));
+      let ch = Math.max(64, Math.round(h * scale));
+      const c = document.createElement('canvas');
+      const ctx = c.getContext('2d');
+      const encode = (width, height, q, mime) => {
+        c.width = width; c.height = height;
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, width, height);
+        return c.toDataURL(mime, q);
+      };
+      let out = '';
+      const qualities = [0.84, 0.72, 0.60, 0.48, 0.36];
+      const maxLen = Math.round(targetBytes * 1.37);
+      for (const q of qualities) {
+        out = encode(cw, ch, q, 'image/webp');
+        if (!out.startsWith('data:image/webp')) out = encode(cw, ch, q, 'image/jpeg');
+        if (out.length <= maxLen) break;
+      }
+      if (out.length > maxLen) {
+        cw = Math.max(64, Math.round(cw * 0.72));
+        ch = Math.max(64, Math.round(ch * 0.72));
+        out = encode(cw, ch, 0.55, 'image/webp');
+        if (!out.startsWith('data:image/webp')) out = encode(cw, ch, 0.55, 'image/jpeg');
+      }
+      return out;
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+  }
+
+  /* ---------- YouTube & direct video URL parser for Open Media ---------- */
+  function parseVideoUrl(rawUrl) {
+    const s = String(rawUrl || '').trim();
+    if (!s) return null;
+    const m = s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/|music\.youtube\.com\/watch\?v=)([A-Za-z0-9_-]{11})/);
+    if (m) {
+      const id = m[1];
+      return {
+        isYouTube: true,
+        ytId: id,
+        media: 'https://www.youtube.com/watch?v=' + id,
+        embedUrl: 'https://www.youtube-nocookie.com/embed/' + id + '?playsinline=1&rel=0',
+        thumb: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'
+      };
+    }
+    return { isYouTube: false, media: s, embedUrl: '', thumb: '' };
+  }
+
+  async function myFriendUuids() {
+    if (!meRow) return [];
+    const { data } = await sb.from('friendships').select('user_a,user_b').or(`user_a.eq.${meRow.id},user_b.eq.${meRow.id}`);
+    return (data || []).map(r => (r.user_a === meRow.id ? r.user_b : r.user_a));
+  }
+
+  async function myBlockUuids() {
+    if (!meRow) return new Set();
+    const { data } = await sb.from('blocks').select('blocker,blocked').or(`blocker.eq.${meRow.id},blocked.eq.${meRow.id}`);
+    const out = new Set();
+    (data || []).forEach(r => out.add(r.blocker === meRow.id ? r.blocked : r.blocker));
+    return out;
+  }
+
+  function mapMsg(row) {
+    const p = profByUuid.get(row.user_id);
+    return {
+      id: Number(row.id),
+      conv_id: Number(row.conv_id || row.channel_id),
+      user_id: p ? p.id : 0,
+      body: row.body || '',
+      image: row.image || '',
+      kind: row.kind || 'text',
+      meta: typeof row.meta === 'string' ? row.meta : JSON.stringify(row.meta || {}),
+      reply_to: row.reply_to ? Number(row.reply_to) : null,
+      created_at: row.created_at ? Date.parse(row.created_at) : Date.now()
+    };
+  }
+
+  function isServerChannelId(cid) {
+    return typeof S !== 'undefined' && Array.isArray(S.servers) && S.servers.some(sv => (sv.channels || []).some(ch => Number(ch.id) === Number(cid)));
+  }
+
+  let lastSeenBeat = 0;
+  async function buildSync() {
+    const me = await ensureMe();
+    if (!me) throw new Error('Please log in');
+    if (Date.now() - lastSeenBeat > 60000) {
+      lastSeenBeat = Date.now();
+      sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', meRow.id).then(() => {}, () => {});
+    }
+
+    const [cmRes, smRes, reqRes] = await Promise.all([
+      sb.from('conversation_members').select('conv_id,last_read_msg_id').eq('user_id', meRow.id),
+      sb.from('server_members').select('server_id').eq('user_id', meRow.id),
+      sb.from('friend_requests').select('from_user', { count: 'exact', head: true }).eq('to_user', meRow.id)
+    ]);
+
+    const convIds = (cmRes.data || []).map(r => r.conv_id);
+    const readMap = new Map((cmRes.data || []).map(r => [r.conv_id, Number(r.last_read_msg_id || 0)]));
+    let convs = [];
+    if (convIds.length) {
+      const [cRows, allMem, lastMsgs] = await Promise.all([
+        sb.from('conversations').select('*').in('id', convIds),
+        sb.from('conversation_members').select('conv_id,user_id').in('conv_id', convIds),
+        sb.from('messages').select('*').in('conv_id', convIds).order('id', { ascending: false }).limit(80)
+      ]);
+      const memberUuids = (allMem.data || []).map(m => m.user_id);
+      await fetchProfilesByUuids(memberUuids);
+      const lastByConv = new Map();
+      (lastMsgs.data || []).forEach(m => { if (!lastByConv.has(m.conv_id)) lastByConv.set(m.conv_id, m); });
+      convs = (cRows.data || []).map(c => {
+        const mems = (allMem.data || []).filter(m => m.conv_id === c.id).map(m => profByUuid.get(m.user_id)).filter(Boolean);
+        const lm = lastByConv.get(c.id);
+        const lr = readMap.get(c.id) || 0;
+        const unread = lm && lm.user_id !== meRow.id && Number(lm.id) > lr ? 1 : 0;
+        return {
+          id: Number(c.id),
+          type: c.type || 'dm',
+          name: c.name || '',
+          settings: c.settings || {},
+          members: mems,
+          unread,
+          last: lm ? {
+            id: Number(lm.id),
+            body: lm.body || '',
+            image: !!lm.image,
+            kind: lm.kind || 'text',
+            meta: typeof lm.meta === 'string' ? lm.meta : JSON.stringify(lm.meta || {}),
+            user_id: profByUuid.get(lm.user_id)?.id || 0,
+            name: profByUuid.get(lm.user_id)?.display_name || '',
+            created_at: Date.parse(lm.created_at)
+          } : null
+        };
+      }).sort((a, b) => (b.last?.id || 0) - (a.last?.id || 0));
+    }
+
+    const srvIds = (smRes.data || []).map(r => r.server_id);
+    let servers = [];
+    if (srvIds.length) {
+      const [sRows, chRows] = await Promise.all([
+        sb.from('servers').select('*').in('id', srvIds),
+        sb.from('channels').select('*').in('server_id', srvIds).order('pos', { ascending: true }).order('id', { ascending: true })
+      ]);
+      const owners = await fetchProfilesByUuids((sRows.data || []).map(s => s.owner_id));
+      void owners;
+      servers = (sRows.data || []).map(s => ({
+        id: Number(s.id),
+        name: s.name,
+        icon: s.icon || '',
+        invite_code: s.invite_code,
+        owner_id: profByUuid.get(s.owner_id)?.id || 0,
+        channels: (chRows.data || []).filter(ch => ch.server_id === s.id).map(ch => ({
+          id: Number(ch.id),
+          server_id: Number(s.id),
+          name: ch.name,
+          type: ch.type || 'text'
+        }))
+      }));
+    }
+
+    return {
+      me,
+      convs,
+      servers,
+      pending_requests: reqRes.count || 0,
+      discover: me.discoverable,
+      ann: null,
+      mod_open: 0,
+      notices: []
+    };
+  }
+
+  /* ---------- Supabase API Router for Nexus modules ---------- */
+  async function request(path, opts = {}) {
+    if (!sb) throw new Error('Supabase client unavailable');
+    const [cleanPath, queryStr = ''] = String(path).split('?');
+    const params = new URLSearchParams(queryStr);
+    const body = opts.body || {};
+    const method = (opts.method || (opts.body !== undefined || opts.raw ? 'POST' : 'GET')).toUpperCase();
+
+    // Auth & Session
+    if (cleanPath === '/login') {
+      let email = String(body.email || body.username || '').trim();
+      if (!email) throw new Error('Type your email or username');
+      if (!email.includes('@')) {
+        const { data: foundEmail, error: rpcErr } = await sb.rpc('login_email_for_username', { uname: email });
+        if (rpcErr || !foundEmail) throw new Error('No account found for that username — try your email');
+        email = foundEmail;
+      }
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: body.password || '' });
+      if (error) throw new Error(error.message);
+      const me = await ensureMe();
+      return { token: data.session.access_token, me };
+    }
+
+    if (cleanPath === '/signup') {
+      const email = String(body.email || '').trim();
+      const username = String(body.username || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) throw new Error('Enter a valid email address');
+      if (!/^[a-z0-9_.]{3,24}$/.test(username)) throw new Error('Username: 3-24 letters, numbers, _ or .');
+      const { data: existing } = await sb.from('profiles').select('id').ilike('username', username).maybeSingle();
+      if (existing) throw new Error('@' + username + ' is already taken');
+      const ageGroup = body.age_group === 'u18' ? 'u18' : '18+';
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password: body.password || '',
+        options: { data: { username, display_name: (body.display_name || username).trim(), age_group: ageGroup } }
+      });
+      if (error) throw new Error(error.message);
+      if (!data.session) throw new Error('Account created! Check your email to confirm, then log in.');
+      const me = await ensureMe();
+      return { token: data.session.access_token, me };
+    }
+
+    if (cleanPath === '/logout') {
+      stopRealtime();
+      await sb.auth.signOut();
+      meRow = null;
+      return { ok: true };
+    }
+
+    if (cleanPath === '/username/suggest') {
+      const name = String(params.get('name') || '').trim();
+      const u = String(params.get('u') || '').trim().toLowerCase();
+      let check = null;
+      if (u) {
+        if (!/^[a-z0-9_.]{3,24}$/.test(u)) check = { available: false, reason: '3-24 letters, numbers, _ or .' };
+        else {
+          const { data } = await sb.from('profiles').select('id').ilike('username', u).maybeSingle();
+          check = data ? { available: false, username: u, reason: 'taken' } : { available: true, username: u };
+        }
+      }
+      const base = (u || name || 'nexus').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 14) || 'nexus';
+      const suggestions = [base + '_' + Math.floor(10 + Math.random() * 89), base + '.nx', base + '2026'];
+      return { check, suggestions };
+    }
+
+    // Media upload via client-side <canvas> WebP (~150 KB)
+    if (cleanPath === '/upload') {
+      const blobOrFile = opts.raw;
+      if (!blobOrFile) throw new Error('Nothing to upload');
+      const dataUrl = await compressWebP(blobOrFile, 1280, false, 155000);
+      return { url: dataUrl };
+    }
+
+    // Ensure authenticated user for all remaining endpoints
+    const me = await ensureMe();
+    if (!me) {
+      if (cleanPath === '/config' || cleanPath === '/o48/pub') return { google_client_id: '', ads: [] };
+      throw new Error('Please log in');
+    }
+
+    if (cleanPath === '/me') {
+      if (method === 'GET') return { me, discover: me.discoverable };
+      const patch = {};
+      if (body.display_name !== undefined) patch.display_name = String(body.display_name).trim().slice(0, 32);
+      if (body.bio !== undefined) patch.bio = String(body.bio).slice(0, 240);
+      if (body.note !== undefined) patch.note = String(body.note).slice(0, 60);
+      if (body.avatar !== undefined) patch.avatar = String(body.avatar);
+      if (body.banner !== undefined) patch.banner = String(body.banner);
+      if (body.status !== undefined) patch.status = String(body.status);
+      if (body.discoverable !== undefined) patch.discoverable = !!body.discoverable;
+      if (body.age_group === 'u18' || body.age_group === '18+') patch.age_group = body.age_group;
+      const { data, error } = await sb.from('profiles').update(patch).eq('id', meRow.id).select('*').single();
+      if (error) throw new Error(error.message);
+      meRow = data;
+      return { me: mapProf(data), discover: data.discoverable ? 1 : 0 };
+    }
+
+    if (cleanPath === '/sync') return await buildSync();
+
+    if (cleanPath === '/online') {
+      const since = new Date(Date.now() - 5 * 60e3).toISOString();
+      const { count } = await sb.from('profiles').select('id', { count: 'exact', head: true }).eq('age_group', meRow.age_group).gte('last_seen', since);
+      return { online: Math.max(1, count || 1) };
+    }
+
+    // Friends & Blocks
+    if (cleanPath === '/friends') {
+      const [frUuids, inRes, outRes, blkSet] = await Promise.all([
+        myFriendUuids(),
+        sb.from('friend_requests').select('from_user').eq('to_user', meRow.id),
+        sb.from('friend_requests').select('to_user').eq('from_user', meRow.id),
+        myBlockUuids()
+      ]);
+      const inUuids = (inRes.data || []).map(r => r.from_user);
+      const outUuids = (outRes.data || []).map(r => r.to_user);
+      await fetchProfilesByUuids([...frUuids, ...inUuids, ...outUuids, ...blkSet]);
+      return {
+        friends: frUuids.map(u => profByUuid.get(u)).filter(Boolean),
+        incoming: inUuids.map(u => profByUuid.get(u)).filter(Boolean),
+        outgoing: outUuids.map(u => profByUuid.get(u)).filter(Boolean),
+        blocked: [...blkSet].map(u => profByUuid.get(u)).filter(Boolean)
+      };
+    }
+
+    if (cleanPath === '/friends/add') {
+      const code = String(body.code || '').trim();
+      let q = sb.from('profiles').select('*').eq('age_group', meRow.age_group);
+      if (code.toUpperCase().startsWith('NX-')) q = q.ilike('friend_code', code);
+      else q = q.ilike('username', code.replace(/^@/, ''));
+      const { data: target } = await q.maybeSingle();
+      if (!target) throw new Error('No Nexus user in your age group found with that code');
+      if (target.id === meRow.id) throw new Error('That is your own code');
+      mapProf(target);
+      const { data: rev } = await sb.from('friend_requests').select('*').eq('from_user', target.id).eq('to_user', meRow.id).maybeSingle();
+      if (rev) {
+        await sb.from('friend_requests').delete().eq('from_user', target.id).eq('to_user', meRow.id);
+        const [a, b] = meRow.id < target.id ? [meRow.id, target.id] : [target.id, meRow.id];
+        await sb.from('friendships').upsert({ user_a: a, user_b: b });
+        return { msg: `You and ${target.display_name} are now friends! 🎉` };
+      }
+      const { error } = await sb.from('friend_requests').upsert({ from_user: meRow.id, to_user: target.id });
+      if (error) throw new Error(error.message);
+      return { msg: `Friend request sent to ${target.display_name}` };
+    }
+
+    if (cleanPath === '/friends/request') {
+      const target = await fetchProfileByNumOrUuid(body.user_id);
+      if (!target || target.age_group !== meRow.age_group) throw new Error('User unavailable');
+      const { data: rev } = await sb.from('friend_requests').select('*').eq('from_user', target._uuid).eq('to_user', meRow.id).maybeSingle();
+      if (rev) {
+        await sb.from('friend_requests').delete().eq('from_user', target._uuid).eq('to_user', meRow.id);
+        const [a, b] = meRow.id < target._uuid ? [meRow.id, target._uuid] : [target._uuid, meRow.id];
+        await sb.from('friendships').upsert({ user_a: a, user_b: b });
+        return { msg: 'You are now friends! 🎉' };
+      }
+      const { error } = await sb.from('friend_requests').upsert({ from_user: meRow.id, to_user: target._uuid });
+      if (error) throw new Error(error.message);
+      return { msg: 'Friend request sent ✓' };
+    }
+
+    if (cleanPath === '/friends/respond') {
+      const target = await fetchProfileByNumOrUuid(body.user_id);
+      if (!target) throw new Error('User not found');
+      await sb.from('friend_requests').delete().eq('from_user', target._uuid).eq('to_user', meRow.id);
+      await sb.from('friend_requests').delete().eq('from_user', meRow.id).eq('to_user', target._uuid);
+      if (body.accept) {
+        const [a, b] = meRow.id < target._uuid ? [meRow.id, target._uuid] : [target._uuid, meRow.id];
+        await sb.from('friendships').upsert({ user_a: a, user_b: b });
+      } else if (body.block) {
+        await sb.from('blocks').upsert({ blocker: meRow.id, blocked: target._uuid });
+      }
+      return { ok: true };
+    }
+
+    if (cleanPath === '/friends/remove') {
+      const target = await fetchProfileByNumOrUuid(body.user_id);
+      if (target) {
+        const [a, b] = meRow.id < target._uuid ? [meRow.id, target._uuid] : [target._uuid, meRow.id];
+        await sb.from('friendships').delete().eq('user_a', a).eq('user_b', b);
+      }
+      return { ok: true };
+    }
+
+    if (cleanPath === '/block') {
+      const target = await fetchProfileByNumOrUuid(body.user_id);
+      if (!target) return { ok: true };
+      if (body.unblock) await sb.from('blocks').delete().eq('blocker', meRow.id).eq('blocked', target._uuid);
+      else await sb.from('blocks').upsert({ blocker: meRow.id, blocked: target._uuid });
+      return { ok: true };
+    }
+
+    if (cleanPath === '/discover/people') {
+      const [frUuids, outRes, inRes, blk, pRes] = await Promise.all([
+        myFriendUuids(),
+        sb.from('friend_requests').select('to_user').eq('from_user', meRow.id),
+        sb.from('friend_requests').select('from_user').eq('to_user', meRow.id),
+        myBlockUuids(),
+        sb.from('profiles').select('*').eq('age_group', meRow.age_group).eq('discoverable', true).neq('id', meRow.id).order('last_seen', { ascending: false }).limit(30)
+      ]);
+      const frSet = new Set(frUuids);
+      const outSet = new Set((outRes.data || []).map(r => r.to_user));
+      const inSet = new Set((inRes.data || []).map(r => r.from_user));
+      const people = (pRes.data || [])
+        .filter(r => !frSet.has(r.id) && !blk.has(r.id))
+        .map(r => {
+          const p = mapProf(r);
+          p.requested = outSet.has(r.id);
+          p.wants_you = inSet.has(r.id);
+          p.is_new = Date.now() - p.created_at < 3 * 86400e3;
+          return p;
+        });
+      return { people };
+    }
+
+    if (cleanPath.startsWith('/user/') && cleanPath.endsWith('/posts')) {
+      const uid = cleanPath.split('/')[2];
+      const target = await fetchProfileByNumOrUuid(uid);
+      if (!target) return { posts: [] };
+      const [mpRes, omRes] = await Promise.all([
+        sb.from('media_posts').select('*').eq('user_id', target._uuid).order('id', { ascending: false }).limit(60),
+        sb.from('open_media_videos').select('*').eq('user_id', target._uuid).order('id', { ascending: false }).limit(30)
+      ]);
+      const photos = (mpRes.data || []).map(r => ({
+        id: Number(r.id), kind: r.kind || 'photo', media: r.media, thumb: r.thumb || '', caption: r.caption || '',
+        visibility: r.visibility, likes: r.likes_count || 0, comments: r.comments_count || 0, liked: false,
+        created_at: Date.parse(r.created_at), user: target, user_id: target.id
+      }));
+      const vids = (omRes.data || []).map(r => ({
+        id: 100000000 + Number(r.id), _vidId: Number(r.id), kind: r.kind || 'video', media: r.video_url,
+        thumb: r.thumb || '', title: r.title, caption: r.description || '', tag: r.tag || 'Anime',
+        views: r.views || 0, likes: r.likes_count || 0, comments: r.comments_count || 0,
+        created_at: Date.parse(r.created_at), user: target, user_id: target.id
+      }));
+      return { posts: [...photos, ...vids].sort((a, b) => b.created_at - a.created_at) };
+    }
+
+    if (cleanPath.startsWith('/user/')) {
+      const uid = cleanPath.split('/')[2];
+      const u = await fetchProfileByNumOrUuid(uid);
+      if (!u) throw new Error('User not found');
+      const [frUuids, blk, inRes, outRes] = await Promise.all([
+        myFriendUuids(),
+        myBlockUuids(),
+        sb.from('friend_requests').select('*').eq('from_user', u._uuid).eq('to_user', meRow.id).maybeSingle(),
+        sb.from('friend_requests').select('*').eq('from_user', meRow.id).eq('to_user', u._uuid).maybeSingle()
+      ]);
+      const isFriend = frUuids.includes(u._uuid);
+      return { user: { ...u, is_friend: isFriend, blocked: blk.has(u._uuid), wants_you: !!inRes.data, requested: !!outRes.data } };
+    }
+
+    // DMs, Groups, Servers & Messages
+    if (cleanPath === '/dm') {
+      const target = await fetchProfileByNumOrUuid(body.user_id);
+      if (!target) throw new Error('Friend not found');
+      if (target.age_group !== meRow.age_group) throw new Error('Protected by Nexus age-wall');
+      const { data: myConvs } = await sb.from('conversation_members').select('conv_id').eq('user_id', meRow.id);
+      const myIds = (myConvs || []).map(r => r.conv_id);
+      if (myIds.length) {
+        const { data: shared } = await sb.from('conversation_members').select('conv_id').eq('user_id', target._uuid).in('conv_id', myIds);
+        const sharedIds = (shared || []).map(r => r.conv_id);
+        if (sharedIds.length) {
+          const { data: existingDm } = await sb.from('conversations').select('id').eq('type', 'dm').in('id', sharedIds).limit(1).maybeSingle();
+          if (existingDm) return { id: Number(existingDm.id) };
+        }
+      }
+      const { data: created, error } = await sb.from('conversations').insert({ type: 'dm', created_by: meRow.id }).select('*').single();
+      if (error) throw new Error(error.message);
+      await sb.from('conversation_members').insert([
+        { conv_id: created.id, user_id: meRow.id },
+        { conv_id: created.id, user_id: target._uuid }
+      ]);
+      return { id: Number(created.id) };
+    }
+
+    if (cleanPath === '/group') {
+      const name = String(body.name || 'Group').trim().slice(0, 40);
+      const memIds = (body.members || []).map(id => uuidByNum.get(Number(id))).filter(Boolean);
+      const { data: created, error } = await sb.from('conversations').insert({ type: 'group', name, created_by: meRow.id }).select('*').single();
+      if (error) throw new Error(error.message);
+      const rows = [...new Set([meRow.id, ...memIds])].map(uid => ({ conv_id: created.id, user_id: uid }));
+      await sb.from('conversation_members').insert(rows);
+      return { id: Number(created.id) };
+    }
+
+    if (cleanPath === '/server') {
+      const name = String(body.name || 'My Server').trim().slice(0, 40);
+      const inv = 'NXS-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      const { data: srv, error } = await sb.from('servers').insert({ name, icon: body.icon || '', invite_code: inv, owner_id: meRow.id }).select('*').single();
+      if (error) throw new Error(error.message);
+      await sb.from('server_members').insert({ server_id: srv.id, user_id: meRow.id });
+      await sb.from('channels').insert({ server_id: srv.id, name: 'general', type: 'text', pos: 0 });
+      return { id: Number(srv.id) };
+    }
+
+    if (cleanPath === '/server/join') {
+      const code = String(body.code || '').trim().toUpperCase();
+      const { data: srv } = await sb.from('servers').select('*').ilike('invite_code', code).maybeSingle();
+      if (!srv) throw new Error('Invalid server invite code');
+      await sb.from('server_members').upsert({ server_id: srv.id, user_id: meRow.id });
+      return { id: Number(srv.id) };
+    }
+
+    if (cleanPath.startsWith('/server/') && cleanPath.endsWith('/members')) {
+      const sid = Number(cleanPath.split('/')[2]);
+      const [{ data: srv }, { data: mems }] = await Promise.all([
+        sb.from('servers').select('*').eq('id', sid).maybeSingle(),
+        sb.from('server_members').select('user_id').eq('server_id', sid)
+      ]);
+      const profs = await fetchProfilesByUuids((mems || []).map(m => m.user_id));
+      await fetchProfilesByUuids(srv ? [srv.owner_id] : []);
+      return { members: profs, owner_id: srv ? profByUuid.get(srv.owner_id)?.id : 0 };
+    }
+
+    if (cleanPath.startsWith('/server/') && cleanPath.endsWith('/channel')) {
+      const sid = Number(cleanPath.split('/')[2]);
+      const { data, error } = await sb.from('channels').insert({ server_id: sid, name: String(body.name || 'chat').trim().slice(0, 30), type: body.type === 'voice' ? 'voice' : 'text' }).select('*').single();
+      if (error) throw new Error(error.message);
+      return { id: Number(data.id) };
+    }
+
+    if (cleanPath.startsWith('/conv/') && cleanPath.endsWith('/messages')) {
+      const cid = Number(cleanPath.split('/')[2]);
+      const isChan = isServerChannelId(cid);
+      const col = isChan ? 'channel_id' : 'conv_id';
+
+      if (method === 'GET') {
+        let q = sb.from('messages').select('*').eq(col, cid);
+        const after = Number(params.get('after') || 0);
+        const before = Number(params.get('before') || 0);
+        if (after) q = q.gt('id', after).order('id', { ascending: true }).limit(80);
+        else if (before) q = q.lt('id', before).order('id', { ascending: false }).limit(50);
+        else q = q.order('id', { ascending: false }).limit(50);
+
+        const { data: rows, error } = await q;
+        if (error) throw new Error(error.message);
+        const ordered = after ? (rows || []) : (rows || []).reverse();
+        const users = await fetchProfilesByUuids(ordered.map(r => r.user_id));
+        let conv = { id: cid, type: isChan ? 'channel' : 'dm', name: '', settings: {}, members: users };
+        if (!isChan) {
+          const [cRes, cmRes] = await Promise.all([
+            sb.from('conversations').select('*').eq('id', cid).maybeSingle(),
+            sb.from('conversation_members').select('user_id').eq('conv_id', cid)
+          ]);
+          const mems = await fetchProfilesByUuids((cmRes.data || []).map(m => m.user_id));
+          if (cRes.data) conv = { id: cid, type: cRes.data.type, name: cRes.data.name, settings: cRes.data.settings || {}, members: mems };
+        }
+        const messages = ordered.map(mapMsg);
+        const lastId = messages.length ? messages[messages.length - 1].id : 0;
+        return { conv, users, messages, seen: lastId };
+      }
+
+      // Send message
+      let image = body.image || '';
+      const payload = {
+        [col]: cid,
+        user_id: meRow.id,
+        body: String(body.body || '').slice(0, 2000),
+        image,
+        kind: body.kind || (image ? 'image' : 'text'),
+        meta: body.meta ? (typeof body.meta === 'string' ? JSON.parse(body.meta) : body.meta) : {},
+        reply_to: body.reply_to ? Number(body.reply_to) : null
+      };
+      const { data: ins, error } = await sb.from('messages').insert(payload).select('*').single();
+      if (error) throw new Error(error.message);
+      return { message: mapMsg(ins) };
+    }
+
+    if (cleanPath.startsWith('/conv/') && cleanPath.endsWith('/read')) {
+      const cid = Number(cleanPath.split('/')[2]);
+      if (!isServerChannelId(cid) && body.last) {
+        await sb.from('conversation_members').update({ last_read_msg_id: Number(body.last) }).eq('conv_id', cid).eq('user_id', meRow.id);
+      }
+      return { ok: true };
+    }
+
+    if (cleanPath.startsWith('/conv/') && cleanPath.endsWith('/typing')) {
+      const cid = Number(cleanPath.split('/')[2]);
+      if (rtChannel) {
+        rtChannel.send({ type: 'broadcast', event: 'typing', payload: { conv_id: cid, user_id: me.id, name: me.display_name } }).catch(() => {});
+      }
+      return { ok: true };
+    }
+
+    if (cleanPath.startsWith('/conv/') && cleanPath.endsWith('/settings')) {
+      const cid = Number(cleanPath.split('/')[2]);
+      const { data: c } = await sb.from('conversations').select('settings').eq('id', cid).maybeSingle();
+      const next = { ...(c?.settings || {}), ...(body || {}) };
+      await sb.from('conversations').update({ settings: next }).eq('id', cid);
+      return { settings: next };
+    }
+
+    if (cleanPath.startsWith('/message/') && cleanPath.endsWith('/delete')) {
+      const mid = Number(cleanPath.split('/')[2]);
+      await sb.from('messages').delete().eq('id', mid).eq('user_id', meRow.id);
+      return { ok: true };
+    }
+
+    // Notes (v72)
+    if (cleanPath === '/v72/notes') {
+      const frUuids = await myFriendUuids();
+      const allowed = [meRow.id, ...frUuids];
+      await fetchProfilesByUuids(allowed);
+      const { data: rows } = await sb.from('notes').select('*').in('user_id', allowed).eq('age_group', meRow.age_group);
+      const byUid = new Map((rows || []).map(r => [r.user_id, r]));
+      const notes = allowed.map(uid => {
+        const u = profByUuid.get(uid);
+        if (!u) return null;
+        const r = byUid.get(uid) || {};
+        return {
+          user: u,
+          note: r.note || '',
+          color: r.color || '#FFFFFF',
+          font: r.font || 'mono',
+          song: r.song || '',
+          track: r.track_id || 0,
+          mine: uid === meRow.id
+        };
+      }).filter(Boolean);
+      return { notes };
+    }
+
+    if (cleanPath === '/v72/note') {
+      const text = String(body.note || '').trim().slice(0, 60);
+      await sb.from('notes').upsert({
+        user_id: meRow.id,
+        note: text,
+        color: body.color || '#FFFFFF',
+        font: body.font || 'mono',
+        age_group: meRow.age_group,
+        updated_at: new Date().toISOString()
+      });
+      await sb.from('profiles').update({ note: text }).eq('id', meRow.id);
+      return { ok: true };
+    }
+
+    if (cleanPath === '/v75/note/song') {
+      await sb.from('notes').upsert({
+        user_id: meRow.id,
+        song: String(body.song || '').slice(0, 40),
+        track_id: Number(body.track || 0),
+        age_group: meRow.age_group,
+        updated_at: new Date().toISOString()
+      });
+      return { ok: true };
+    }
+
+    if (cleanPath === '/v72/note/report') {
+      const target = await fetchProfileByNumOrUuid(body.user_id);
+      await sb.from('reports').insert({ reporter_id: meRow.id, target_user_id: target?._uuid || null, reason: 'Note report' });
+      return { msg: 'Report saved' };
+    }
+
+    // Quickls & Stories (quickls table)
+    if (cleanPath === '/snaps/inbox' || cleanPath === '/stories') {
+      const frUuids = await myFriendUuids();
+      const allowed = [meRow.id, ...frUuids];
+      const nowIso = new Date().toISOString();
+      const { data: rows } = await sb.from('quickls').select('*').in('user_id', allowed).eq('age_group', meRow.age_group).gt('expires_at', nowIso).order('id', { ascending: false });
+      await fetchProfilesByUuids((rows || []).map(r => r.user_id));
+      if (cleanPath === '/snaps/inbox') {
+        const snaps = (rows || []).filter(r => r.kind === 'quickl' && r.user_id !== meRow.id).map(r => ({
+          id: Number(r.id),
+          user: profByUuid.get(r.user_id),
+          caption: r.caption || '',
+          media: r.media,
+          hearts: r.hearts || 0,
+          created_at: Date.parse(r.created_at)
+        }));
+        return { snaps };
+      }
+      const byUser = new Map();
+      (rows || []).filter(r => r.kind === 'story').forEach(r => {
+        const list = byUser.get(r.user_id) || [];
+        list.push({ id: Number(r.id), media: r.media, caption: r.caption || '', type: 'image', created_at: Date.parse(r.created_at), viewers: r.viewers || [] });
+        byUser.set(r.user_id, list);
+      });
+      return {
+        mine: byUser.get(meRow.id) || null,
+        users: [...byUser.entries()].filter(([uid]) => uid !== meRow.id).map(([uid, items]) => ({ user: profByUuid.get(uid), items }))
+      };
+    }
+
+    if (cleanPath === '/snaps/mine') {
+      const { data: rows } = await sb.from('quickls').select('*').eq('user_id', meRow.id).order('id', { ascending: false }).limit(60);
+      return {
+        snaps: (rows || []).map(r => ({
+          id: Number(r.id),
+          media: r.media,
+          caption: r.caption || '',
+          hearts: r.hearts || 0,
+          viewers: r.viewers || [],
+          created_at: Date.parse(r.created_at)
+        }))
+      };
+    }
+
+    if (cleanPath === '/snap' || cleanPath === '/story') {
+      const media = body.image || body.media;
+      if (!media) throw new Error('No image to share');
+      const kind = cleanPath === '/story' ? 'story' : 'quickl';
+      const { data: ins, error } = await sb.from('quickls').insert({
+        user_id: meRow.id,
+        media,
+        caption: String(body.caption || '').slice(0, 140),
+        kind,
+        age_group: meRow.age_group
+      }).select('*').single();
+      if (error) throw new Error(error.message);
+      const fr = await myFriendUuids();
+      return { id: Number(ins.id), sent: fr.length };
+    }
+
+    if (cleanPath.startsWith('/snap/') && cleanPath.endsWith('/open')) {
+      const sid = Number(cleanPath.split('/')[2]);
+      const { data: r } = await sb.from('quickls').select('*').eq('id', sid).maybeSingle();
+      if (!r) throw new Error('This Quickl is gone');
+      return { url: r.media };
+    }
+
+    if (cleanPath.startsWith('/snap/') && cleanPath.endsWith('/heart')) {
+      const sid = Number(cleanPath.split('/')[2]);
+      const { data: r } = await sb.from('quickls').select('hearts').eq('id', sid).maybeSingle();
+      const next = Math.max(0, (r?.hearts || 0) + (body.on ? 1 : -1));
+      await sb.from('quickls').update({ hearts: next }).eq('id', sid);
+      return { ok: true, hearts: next };
+    }
+
+    if ((cleanPath.startsWith('/snap/') || cleanPath.startsWith('/story/')) && cleanPath.endsWith('/delete')) {
+      const sid = Number(cleanPath.split('/')[2]);
+      await sb.from('quickls').delete().eq('id', sid).eq('user_id', meRow.id);
+      return { ok: true };
+    }
+
+    // Media Feed (media_posts)
+    if (cleanPath === '/feed') {
+      const { data: rows, error } = await sb.from('media_posts').select('*').eq('age_group', meRow.age_group).order('id', { ascending: false }).limit(50);
+      if (error) throw new Error(error.message);
+      const ids = (rows || []).map(r => r.id);
+      const [_, lkRes] = await Promise.all([
+        fetchProfilesByUuids((rows || []).map(r => r.user_id)),
+        ids.length ? sb.from('post_likes').select('post_id').eq('user_id', meRow.id).in('post_id', ids) : Promise.resolve({ data: [] })
+      ]);
+      const likedSet = new Set((lkRes.data || []).map(x => Number(x.post_id)));
+      const posts = (rows || []).map(r => ({
+        id: Number(r.id),
+        kind: r.kind || 'photo',
+        media: r.media,
+        thumb: r.thumb || '',
+        caption: r.caption || '',
+        visibility: r.visibility || 'friends',
+        likes: r.likes_count || 0,
+        comments: r.comments_count || 0,
+        liked: likedSet.has(Number(r.id)),
+        created_at: Date.parse(r.created_at),
+        user: profByUuid.get(r.user_id) || me
+      }));
+      return { posts };
+    }
+
+    if (cleanPath === '/post') {
+      if (body.kind === 'video' || body.kind === 'short') {
+        const parsed = parseVideoUrl(body.media);
+        const videoUrl = parsed ? parsed.media : String(body.media || '');
+        const thumb = body.thumb || (parsed && parsed.thumb) || '';
+        const ch = JSON.parse(localStorage.getItem(myChKey()) || 'null') || { name: me.display_name, handle: me.username, avatar: me.avatar };
+        const { data: ins, error } = await sb.from('open_media_videos').insert({
+          user_id: meRow.id,
+          channel_name: ch.name,
+          channel_handle: ch.handle,
+          channel_avatar: ch.avatar || '',
+          kind: body.kind,
+          video_url: videoUrl,
+          thumb,
+          title: String(body.title || 'Untitled').slice(0, 120),
+          description: String(body.caption || '').slice(0, 1000),
+          tag: body.tag || 'Anime',
+          visibility: body.visibility === 'friends' ? 'friends' : 'public',
+          age_group: meRow.age_group,
+          duration: Math.round(Number(body.duration || 0))
+        }).select('*').single();
+        if (error) throw new Error(error.message);
+        return { id: 100000000 + Number(ins.id) };
+      }
+      const { data: ins, error } = await sb.from('media_posts').insert({
+        user_id: meRow.id,
+        kind: body.kind === 'reel' ? 'reel' : 'photo',
+        media: body.media,
+        thumb: body.thumb || '',
+        caption: String(body.caption || '').slice(0, 1000),
+        visibility: body.visibility === 'public' ? 'public' : 'friends',
+        age_group: meRow.age_group
+      }).select('*').single();
+      if (error) throw new Error(error.message);
+      return { id: Number(ins.id) };
+    }
+
+    if (cleanPath.startsWith('/post/') && cleanPath.endsWith('/like')) {
+      const rawId = Number(cleanPath.split('/')[2]);
+      if (rawId >= 100000000) {
+        const vid = rawId - 100000000;
+        const { data: ex } = await sb.from('video_likes').select('*').eq('video_id', vid).eq('user_id', meRow.id).maybeSingle();
+        if (ex) await sb.from('video_likes').delete().eq('video_id', vid).eq('user_id', meRow.id);
+        else await sb.from('video_likes').insert({ video_id: vid, user_id: meRow.id });
+        const { count } = await sb.from('video_likes').select('*', { count: 'exact', head: true }).eq('video_id', vid);
+        await sb.from('open_media_videos').update({ likes_count: count || 0 }).eq('id', vid);
+        return { liked: !ex, likes: count || 0 };
+      }
+      const { data: ex } = await sb.from('post_likes').select('*').eq('post_id', rawId).eq('user_id', meRow.id).maybeSingle();
+      if (ex) await sb.from('post_likes').delete().eq('post_id', rawId).eq('user_id', meRow.id);
+      else await sb.from('post_likes').insert({ post_id: rawId, user_id: meRow.id });
+      const { count } = await sb.from('post_likes').select('*', { count: 'exact', head: true }).eq('post_id', rawId);
+      await sb.from('media_posts').update({ likes_count: count || 0 }).eq('id', rawId);
+      return { liked: !ex, likes: count || 0 };
+    }
+
+    if (cleanPath.startsWith('/post/') && cleanPath.endsWith('/comment')) {
+      const rawId = Number(cleanPath.split('/')[2]);
+      const cBody = String(body.body || '').trim().slice(0, 500);
+      if (rawId >= 100000000) {
+        const vid = rawId - 100000000;
+        const { data: ins, error } = await sb.from('video_comments').insert({ video_id: vid, user_id: meRow.id, body: cBody }).select('*').single();
+        if (error) throw new Error(error.message);
+        const { count } = await sb.from('video_comments').select('*', { count: 'exact', head: true }).eq('video_id', vid);
+        await sb.from('open_media_videos').update({ comments_count: count || 0 }).eq('id', vid);
+        return { comment: { id: 100000000 + Number(ins.id), body: cBody, created_at: Date.parse(ins.created_at), user: me } };
+      }
+      const { data: ins, error } = await sb.from('post_comments').insert({ post_id: rawId, user_id: meRow.id, body: cBody }).select('*').single();
+      if (error) throw new Error(error.message);
+      const { count } = await sb.from('post_comments').select('*', { count: 'exact', head: true }).eq('post_id', rawId);
+      await sb.from('media_posts').update({ comments_count: count || 0 }).eq('id', rawId);
+      return { comment: { id: Number(ins.id), body: cBody, created_at: Date.parse(ins.created_at), user: me } };
+    }
+
+    if (cleanPath.startsWith('/post/') && cleanPath.endsWith('/view')) {
+      const rawId = Number(cleanPath.split('/')[2]);
+      if (rawId >= 100000000) {
+        const vid = rawId - 100000000;
+        const { data: r } = await sb.from('open_media_videos').select('views').eq('id', vid).maybeSingle();
+        await sb.from('open_media_videos').update({ views: (r?.views || 0) + 1 }).eq('id', vid);
+      }
+      return { ok: true };
+    }
+
+    if (cleanPath.startsWith('/post/') && cleanPath.endsWith('/delete')) {
+      const rawId = Number(cleanPath.split('/')[2]);
+      if (rawId >= 100000000) await sb.from('open_media_videos').delete().eq('id', rawId - 100000000).eq('user_id', meRow.id);
+      else await sb.from('media_posts').delete().eq('id', rawId).eq('user_id', meRow.id);
+      return { ok: true };
+    }
+
+    if (cleanPath.startsWith('/post/')) {
+      const rawId = Number(cleanPath.split('/')[2]);
+      if (rawId >= 100000000) {
+        const vid = rawId - 100000000;
+        const { data: rows } = await sb.from('video_comments').select('*').eq('video_id', vid).order('id', { ascending: true });
+        await fetchProfilesByUuids((rows || []).map(r => r.user_id));
+        return { comments: (rows || []).map(r => ({ id: 100000000 + Number(r.id), body: r.body, created_at: Date.parse(r.created_at), user: profByUuid.get(r.user_id) || me })) };
+      }
+      const { data: rows } = await sb.from('post_comments').select('*').eq('post_id', rawId).order('id', { ascending: true });
+      await fetchProfilesByUuids((rows || []).map(r => r.user_id));
+      return { comments: (rows || []).map(r => ({ id: Number(r.id), body: r.body, created_at: Date.parse(r.created_at), user: profByUuid.get(r.user_id) || me })) };
+    }
+
+    if (cleanPath.startsWith('/comment/') && cleanPath.endsWith('/delete')) {
+      const cid = Number(cleanPath.split('/')[2]);
+      if (cid >= 100000000) await sb.from('video_comments').delete().eq('id', cid - 100000000);
+      else await sb.from('post_comments').delete().eq('id', cid);
+      return { ok: true };
+    }
+
+    // Open Media (open_media_videos)
+    if (cleanPath === '/videos') {
+      const kind = params.get('kind') === 'short' ? 'short' : 'video';
+      const tag = params.get('tag') || 'All';
+      const qStr = (params.get('q') || '').trim().toLowerCase();
+      let q = sb.from('open_media_videos').select('*').eq('age_group', meRow.age_group).eq('kind', kind).order('id', { ascending: false }).limit(40);
+      if (tag && tag !== 'All') q = q.eq('tag', tag);
+      const { data: rows, error } = await q;
+      if (error) throw new Error(error.message);
+      await fetchProfilesByUuids((rows || []).map(r => r.user_id));
+      const ids = (rows || []).map(r => r.id);
+      const { data: lks } = ids.length ? await sb.from('video_likes').select('video_id').eq('user_id', meRow.id).in('video_id', ids) : { data: [] };
+      const lkSet = new Set((lks || []).map(x => Number(x.video_id)));
+      const posts = (rows || [])
+        .filter(r => !qStr || String(r.title || '').toLowerCase().includes(qStr) || String(r.channel_name || '').toLowerCase().includes(qStr) || String(r.tag || '').toLowerCase().includes(qStr))
+        .map(r => {
+          const u = profByUuid.get(r.user_id) || me;
+          return {
+            id: 100000000 + Number(r.id),
+            kind: r.kind,
+            media: r.video_url,
+            thumb: r.thumb || '',
+            title: r.title,
+            caption: r.description || '',
+            tag: r.tag || 'Anime',
+            duration: r.duration || 0,
+            views: r.views || 0,
+            likes: r.likes_count || 0,
+            comments: r.comments_count || 0,
+            liked: lkSet.has(Number(r.id)),
+            created_at: Date.parse(r.created_at),
+            user_id: u.id,
+            user: u,
+            channel: { id: u.id, name: r.channel_name || u.display_name, handle: r.channel_handle || u.username, avatar: r.channel_avatar || u.avatar, banner: u.banner }
+          };
+        });
+      return { posts };
+    }
+
+    if (cleanPath === '/channel/me') {
+      const ch = JSON.parse(localStorage.getItem(myChKey()) || 'null');
+      return { channel: ch };
+    }
+
+    if (cleanPath === '/channel') {
+      const ch = {
+        id: me.id,
+        name: String(body.name || me.display_name + ' TV').trim().slice(0, 40),
+        handle: String(body.handle || me.username + '_tv').trim().toLowerCase().slice(0, 24),
+        description: String(body.description || '').slice(0, 300),
+        avatar: body.avatar || me.avatar,
+        banner: body.banner || '#7C5CFF',
+        subs: 0,
+        mine: true
+      };
+      localStorage.setItem(myChKey(), JSON.stringify(ch));
+      return { channel: ch };
+    }
+
+    if (cleanPath.startsWith('/channel/')) {
+      const cid = Number(cleanPath.split('/')[2]);
+      const u = await fetchProfileByNumOrUuid(cid) || me;
+      const { data: rows } = await sb.from('open_media_videos').select('*').eq('user_id', u._uuid).order('id', { ascending: false });
+      const mapped = (rows || []).map(r => ({
+        id: 100000000 + Number(r.id), kind: r.kind, media: r.video_url, thumb: r.thumb || '', title: r.title,
+        caption: r.description || '', tag: r.tag, views: r.views || 0, likes: r.likes_count || 0, comments: r.comments_count || 0,
+        created_at: Date.parse(r.created_at), user_id: u.id, user: u
+      }));
+      const mineCh = u.id === me.id ? JSON.parse(localStorage.getItem(myChKey()) || 'null') : null;
+      return {
+        channel: mineCh || { id: u.id, name: mapped[0]?.channel_name || u.display_name, handle: u.username, avatar: u.avatar, banner: u.banner, subs: 0, mine: u.id === me.id },
+        videos: mapped.filter(v => v.kind === 'video'),
+        shorts: mapped.filter(v => v.kind === 'short')
+      };
+    }
+
+    if (cleanPath === '/report') {
+      const target = body.user_id ? await fetchProfileByNumOrUuid(body.user_id) : null;
+      await sb.from('reports').insert({ reporter_id: meRow.id, target_user_id: target?._uuid || null, post_id: body.post_id ? Number(body.post_id) : null, reason: String(body.reason || 'Reported') });
+      return { ok: true };
+    }
+
+    // Safe defaults for legacy auxiliary modules so UI tabs never console-error
+    if (cleanPath === '/notifs') return { notifs: [], unread: 0 };
+    if (cleanPath === '/v40/prefs') return { prefs: {} };
+    if (cleanPath === '/v40/streaks') return { streaks: {} };
+    if (cleanPath === '/v55/plus') return { active: false, perks: [] };
+    if (cleanPath === '/pb/me') return { balance: 0, streak: 1 };
+    if (cleanPath === '/v65/emoji') return { emojis: [] };
+    if (cleanPath === '/v75/tracks') return { tracks: [] };
+    if (cleanPath === '/mu/liked_ids') return { ids: [] };
+    if (cleanPath === '/mu/trending') return { items: [] };
+    if (cleanPath === '/hl/archive' || cleanPath.startsWith('/hl/user/')) return { highlights: [], items: [] };
+    return { ok: true };
+  }
+
+  /* ---------- Supabase Realtime WebSockets (Messages, Feeds, Quickls, Notes) ---------- */
+  function startRealtime() {
+    if (!sb || !meRow || rtChannel) return;
+    rtChannel = sb.channel('nexus-live')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async payload => {
+        const row = payload.new;
+        if (!row) return;
+        const users = await fetchProfilesByUuids([row.user_id]);
+        const m = mapMsg(row);
+        const isChan = !!row.channel_id;
+        if (isChan) {
+          if (typeof S !== 'undefined' && S.chat && S.chat.chan && S.chat.id === m.conv_id && typeof onEvent === 'function') {
+            onEvent('msg', { m, u: users[0] });
+          } else if (typeof syncSoon === 'function') syncSoon(250);
+          return;
+        }
+        if (typeof onEvent === 'function') onEvent('msg', { m, u: users[0] });
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, payload => {
+        const old = payload.old;
+        if (!old || typeof onEvent !== 'function') return;
+        if (!old.channel_id || (typeof S !== 'undefined' && S.chat?.chan && S.chat.id === Number(old.channel_id))) {
+          onEvent('del', { id: Number(old.id), conv_id: Number(old.conv_id || old.channel_id) });
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'media_posts' }, () => {
+        if (typeof S !== 'undefined') {
+          S.media && (S.media.posts = null);
+          if (S.tab === 'media' && typeof renderMediaTab === 'function') renderMediaTab(document.getElementById('main'));
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'open_media_videos' }, () => {
+        if (typeof S !== 'undefined') {
+          S.om && (S.om.posts = null);
+          if (S.tab === 'openmedia' && typeof renderOpenMediaTab === 'function') renderOpenMediaTab(document.getElementById('main'));
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'quickls' }, () => {
+        if (window.NX67 && NX67.loadMine) NX67.loadMine(true).then(() => NX67.paint && NX67.paint()).catch(() => {});
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, () => {
+        if (window.NX72 && NX72.load) NX72.load(true).then(() => { if (S.tab === 'chat' && !S.chat && typeof renderPanel === 'function') renderPanel(); }).catch(() => {});
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests' }, () => {
+        if (typeof syncSoon === 'function') syncSoon(200);
+      })
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (payload && payload.user_id !== (typeof S !== 'undefined' && S.me?.id) && typeof onEvent === 'function') onEvent('typing', payload);
+      })
+      .subscribe();
+    if (typeof RT !== 'undefined') RT.up = true;
+  }
+
+  function stopRealtime() {
+    if (rtChannel && sb) {
+      sb.removeChannel(rtChannel).catch(() => {});
+      rtChannel = null;
+    }
+    if (typeof RT !== 'undefined') RT.up = false;
+  }
+
+  async function googleSignIn() {
+    if (!sb) throw new Error('Supabase client unavailable');
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+    if (error) throw new Error(error.message);
+  }
+
+  window.NXSB = {
+    url: SUPABASE_URL,
+    key: SUPABASE_PUBLISHABLE_KEY,
+    client: sb,
+    ensureMe,
+    compressWebP,
+    parseVideoUrl,
+    request,
+    startRealtime,
+    stopRealtime,
+    googleSignIn
+  };
+  window.nxCompressWebP = compressWebP;
+  window.nxParseVideoUrl = parseVideoUrl;
+})();

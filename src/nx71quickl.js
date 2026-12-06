@@ -132,7 +132,7 @@
   function revokeAll() { urls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); urls = []; }
   async function thumb(tile, s) {
     try {
-      const r = await fetch(s.media, { cache: 'no-store', credentials: 'same-origin', headers: authz() }); if (!r.ok) return;
+      const r = s.media.startsWith('data:') ? await fetch(s.media) : await fetch(s.media, { cache: 'no-store', credentials: 'same-origin', headers: authz() }); if (!r.ok) return;
       const u = URL.createObjectURL(await r.blob()); urls.push(u);
       const img = document.createElement('img'); img.alt = ''; img.draggable = false; img.src = u; img.addEventListener('contextmenu', e => e.preventDefault());
       tile.insertBefore(img, tile.firstChild);
@@ -166,7 +166,7 @@
     v.innerHTML = tops(`<div class="nx71-tl"></div><span class="nx71-title">Your Quickl</span><div class="nx71-tr"><button class="nx71-btn" type="button" data-x aria-label="Close">✕</button></div>`) + `<div class="ph" data-ph><i class="nxv-spin" style="position:absolute"></i></div>${s.caption ? `<div class="cap">${esc(s.caption)}</div>` : ''}<div class="ft">Seen by ${n} of ${of} friend${of === 1 ? '' : 's'} · only you see this</div>`;
     v.querySelector('[data-x]').onclick = close;
     (document.getElementById('app') || document.body).appendChild(v);
-    fetch(s.media, { cache: 'no-store', credentials: 'same-origin', headers: authz() }).then(r => { if (!r.ok) throw new Error('gone'); return r.blob(); }).then(b => {
+    (s.media.startsWith('data:') ? fetch(s.media) : fetch(s.media, { cache: 'no-store', credentials: 'same-origin', headers: authz() })).then(r => { if (!r.ok) throw new Error('gone'); return r.blob(); }).then(b => {
       if (!v.isConnected) return; u = URL.createObjectURL(b); const ph = v.querySelector('[data-ph]'); ph.innerHTML = '';
       const img = document.createElement('img'); img.alt = ''; img.draggable = false; img.src = u; img.addEventListener('contextmenu', e => e.preventDefault()); ph.appendChild(img);
     }).catch(() => { const ph = v.querySelector('[data-ph]'); if (ph) ph.innerHTML = '<p style="color:#9CA3AF">This Quickl could not be opened.</p>'; });

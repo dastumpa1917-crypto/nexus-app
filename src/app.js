@@ -75,18 +75,10 @@ const cpref = id => (prefs['c' + id] ||= {});
 const unlocked = new Set();
 
 async function api(path, opts = {}) {
-  const o = { method: opts.method || (opts.body !== undefined || opts.raw ? 'POST' : 'GET'), headers: {} };
-  if (S.token) o.headers.authorization = 'Bearer ' + S.token;
-  if (opts.raw) { o.body = opts.raw; o.headers['content-type'] = opts.type; }
-  else if (opts.body !== undefined) { o.body = JSON.stringify(opts.body); o.headers['content-type'] = 'application/json'; }
-  let r;
-  try { r = await fetch('/api' + path, o); } catch (e) { throw new Error('No internet connection'); }
-  let d = {}; try { d = await r.json(); } catch {}
-  if (r.status === 401 && S.token && d.error === 'Please log in') { logoutLocal(); throw new Error('Please log in again'); }
-  if (d.banned && S.token) { S.banMsg = d.error; logoutLocal(); throw new Error(d.error); }
-  if (d.suspended && S.me && d.until) { S.me.susp_until = d.until; drawTopbars(); }
-  if (!r.ok) throw new Error(d.error || ('Error ' + r.status));
-  return d;
+  if (window.NXSB && typeof window.NXSB.request === 'function') {
+    return await window.NXSB.request(path, opts);
+  }
+  throw new Error('Supabase client is not initialized');
 }
 function toast(msg, ms = 2200) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; app.appendChild(t); setTimeout(() => t.remove(), ms); }
 function copy(text) { (navigator.clipboard?.writeText(text) || Promise.reject()).then(() => toast('Copied!'), async () => { (await NXUI.ask('Copy this:', text)); }); }
@@ -122,7 +114,7 @@ function avatar(u, size = 40, dot = true, bg = 'var(--bg2)') {
   const d = dot ? `<i class="dot ${STATUS[st]?.[1] || 'offline'}" style="border-color:${bg}"></i>` : '';
   const a = u?.avatar || '';
   const pv = u?.id ? ` data-pv="${u.id}"` : '';
-  if (a.startsWith('/api/file/')) return `<span class="av"${pv} style="width:${size}px;height:${size}px"><img src="${esc(a)}" alt="" loading="lazy">${d}</span>`;
+  if (a && !a.startsWith('p:')) return `<span class="av"${pv} style="width:${size}px;height:${size}px"><img src="${esc(a)}" alt="" loading="lazy">${d}</span>`;
   const n = (a.match(/^p:(\d)$/) || [, '1'])[1]; const [c1, c2] = PRESETS[n];
   return `<span class="av"${pv} style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${c1},${c2});font-size:${Math.round(size * .5)}px">${FACE[n]}${d}</span>`;
 }
@@ -153,23 +145,52 @@ const linkify = s => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" targe
 
 /* ---------- boot / auth ---------- */
 async function boot(tries = 0) {
-  // Stay logged in: token in localStorage, with a long-lived secure cookie as backup on this device.
-  if (!S.token) {
-    try { const r = await fetch('/api/session', { credentials: 'same-origin' }); if (r.ok) { const d = await r.json(); if (d.token) { S.token = d.token; localStorage.setItem('nx_token', d.token); } } } catch {}
-  }
-  if (S.token) {
-    try { const d = await api('/me'); S.me = d.me; S.discoverFlag = d.discover; apkToken(S.token); renderShell(); startLoop(); maybeDiscoverPrompt(); setTimeout(maybeAskMediaPerms, 5000); }
-    catch (e) {
-      if (!S.token) { renderAuth(); }
-      else { // network problem: keep the login, retry quietly
-        app.innerHTML = `<div class="splash"><img src="logo.svg" alt="Nexus logo"><h1>NEXUS</h1><p>Connecting… ${tries > 1 ? 'check your internet' : ''}</p></div>`;
-        setTimeout(() => boot(tries + 1), Math.min(8000, 1200 * (tries + 1))); return;
+  try {
+    if (window.NXSB?.client) {
+      const { data: { session } } = await NXSB.client.auth.getSession();
+      if (session) {
+        S.token = session.access_token;
+        localStorage.setItem('nx_token', S.token);
+        const me = await NXSB.ensureMe();
+        if (me) {
+          S.me = me;
+          S.discoverFlag = me.discoverable;
+          apkToken(S.token);
+          renderShell();
+          startLoop();
+          maybeDiscoverPrompt();
+          setTimeout(maybeAskMediaPerms, 5000);
+          $('#splash')?.remove();
+          return;
+        }
+      } else {
+        S.token = '';
+        localStorage.removeItem('nx_token');
       }
     }
-  } else renderAuth();
+  } catch (e) {
+    if (tries < 2 && /fetch|network/i.test(String(e?.message || e))) {
+      app.innerHTML = `<div class="splash"><img src="logo.svg" alt="Nexus logo"><h1>NEXUS</h1><p>Connecting… ${tries > 0 ? 'check your internet' : ''}</p></div>`;
+      setTimeout(() => boot(tries + 1), 1400);
+      return;
+    }
+  }
+  renderAuth();
   $('#splash')?.remove();
 }
-function logoutLocal() { apkToken(''); S.token = ''; S.me = null; S.convs = []; S.servers = []; S.lastKey = ''; localStorage.removeItem('nx_token'); stopLoop(); endCallLocal && endCallLocal(true); renderAuth(); }
+function logoutLocal() {
+  apkToken('');
+  S.token = '';
+  S.me = null;
+  S.convs = [];
+  S.servers = [];
+  S.lastKey = '';
+  localStorage.removeItem('nx_token');
+  try { window.NXSB?.stopRealtime?.(); window.NXSB?.client?.auth?.signOut?.(); } catch {}
+  stopLoop();
+  endCallLocal && endCallLocal(true);
+  renderAuth();
+}
 function wireUsernameSuggest(dn, un, stat, box, chips) {
   let timer = 0, seq = 0, typedUn = false;
   const setStat = (cls, txt) => { stat.className = 'unstat ' + cls; stat.textContent = txt; };
@@ -203,23 +224,24 @@ function wireUsernameSuggest(dn, un, stat, box, chips) {
 }
 function renderAuth(mode = 'login') {
   const eye = id => `<button type="button" class="eye" data-eye="${id}" aria-label="Show password">👁️</button>`;
+  let ageGroup = '18+';
   app.innerHTML = `<div class="auth">
     <div class="brand"><img src="logo.svg" alt="Nexus logo"><h1>NEXUS</h1><p>${mode === 'login' ? 'Welcome back!' : 'Create your account'}</p></div>
     <div class="seg"><button data-m="login" class="${mode === 'login' ? 'on' : ''}">Log In</button><button data-m="signup" class="${mode === 'signup' ? 'on' : ''}">Sign Up</button></div>
     <form id="authf" autocomplete="on" novalidate>
-      ${mode === 'signup' ? '<label class="f" for="dn">Display name</label><input class="in" id="dn" maxlength="32" placeholder="What friends see">' : ''}
-      <label class="f" for="un">Username${mode === 'signup' ? ' (your ID)' : ''}</label><input class="in" id="un" autocapitalize="none" autocomplete="username" maxlength="24" placeholder="username" required>
-      ${mode === 'signup' ? '<div class="unstat" id="unstat" aria-live="polite"></div><div class="unsug hidden" id="unsug"><span>Suggestions</span><div class="unchips" id="unchips"></div></div>' : ''}
+      ${mode === 'signup' ? '<label class="f" for="em">Email</label><input class="in" id="em" type="email" autocomplete="email" placeholder="you@example.com" required><label class="f" for="dn">Display name</label><input class="in" id="dn" maxlength="32" placeholder="What friends see">' : ''}
+      <label class="f" for="un">${mode === 'login' ? 'Email or Username' : 'Username (your ID)'}</label><input class="in" id="un" autocapitalize="none" autocomplete="username" maxlength="64" placeholder="${mode === 'login' ? 'email or username' : 'username'}" required>
+      ${mode === 'signup' ? '<div class="unstat" id="unstat" aria-live="polite"></div><div class="unsug hidden" id="unsug"><span>Suggestions</span><div class="unchips" id="unchips"></div></div><label class="f">Age Group (Safety Wall)</label><div class="seg" id="ageseg"><button type="button" data-ag="u18">Under 18</button><button type="button" data-ag="18+" class="on">18+</button></div>' : ''}
       <label class="f" for="pw">Password</label><div class="pwrap"><input class="in" id="pw" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" placeholder="••••••" required>${eye('pw')}</div>
       ${mode === 'signup' ? `<div class="pwmeter" id="pwm"><i></i><span></span></div><label class="f" for="pw2">Repeat password</label><div class="pwrap"><input class="in" id="pw2" type="password" autocomplete="new-password" placeholder="••••••" required>${eye('pw2')}</div>` : ''}
       <div class="err" id="aerr" role="alert"></div>
       <button class="btn full" type="submit">${mode === 'login' ? 'Log In' : 'Create Account'}</button>
       ${mode === 'login' ? `<button type="button" class="rc-forgot${(S.rcFails || 0) >= 2 ? ' rc-big' : ''}" id="rcforgot">${(S.rcFails || 0) >= 2 ? '🔑 Forgot password? Reset it here' : 'Forgot password?'}</button>` : ''}
-      <p class="note" style="margin:10px 0 0">${mode === 'login' ? 'You stay logged in on this phone until you log out.' : ''}</p>
-      <div id="gbox" class="hidden"><div class="orline"><span>or</span></div><div id="gbtn" style="display:flex;justify-content:center"></div></div>
+      <div id="gbox"><div class="orline"><span>or</span></div><button type="button" class="btn sec full" id="gauth" style="margin-top:0">G &nbsp;Continue with Google</button></div>
     </form>
-    <p class="note">${mode === 'signup' ? 'No email needed. Nobody can find you by browsing — friends add you with your friend code. 🔒' : 'New here? Tap Sign Up.'}</p></div>`;
-  app.querySelectorAll('.seg button').forEach(b => b.onclick = () => renderAuth(b.dataset.m));
+    <p class="note">${mode === 'signup' ? 'Under-18 and 18+ spaces stay separated. Friends add you with your friend code. 🔒' : 'New here? Tap Sign Up or continue with Google.'}</p></div>`;
+  app.querySelectorAll('.seg button[data-m]').forEach(b => b.onclick = () => renderAuth(b.dataset.m));
+  app.querySelectorAll('#ageseg button').forEach(b => b.onclick = () => { ageGroup = b.dataset.ag; app.querySelectorAll('#ageseg button').forEach(x => x.classList.toggle('on', x === b)); });
   app.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? '🙈' : '👁️'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); });
   if (mode === 'signup') wireUsernameSuggest($('#dn'), $('#un'), $('#unstat'), $('#unsug'), $('#unchips'));
   const err = $('#aerr');
@@ -232,18 +254,24 @@ function renderAuth(mode = 'login') {
   $('#authf').onsubmit = async e => {
     e.preventDefault();
     const un = $('#un').value.trim().toLowerCase().replace(/^@/, ''), pw = $('#pw').value; err.textContent = '';
-    if (!un) return bad('un', 'Type your username');
-    if (mode === 'signup' && !/^[a-z0-9_.]{3,24}$/.test(un)) return bad('un', 'Username: 3-24 letters, numbers, _ or .');
+    if (mode === 'signup') {
+      const em = ($('#em')?.value || '').trim();
+      if (!em || !em.includes('@')) return bad('em', 'Enter a valid email address');
+      if (!/^[a-z0-9_.]{3,24}$/.test(un)) return bad('un', 'Username: 3-24 letters, numbers, _ or .');
+    } else if (!un) return bad('un', 'Type your email or username');
     if (!pw) return bad('pw', 'Type your password');
     if (mode === 'signup' && pw.length < 6) return bad('pw', 'Password must be at least 6 characters');
     if (mode === 'signup' && pw !== $('#pw2').value) return bad('pw2', 'Passwords do not match');
-    const btn = $('#authf .btn'); btn.disabled = true; btn.textContent = mode === 'login' ? 'Logging in…' : 'Creating…';
+    const btn = $('#authf button[type="submit"]'); btn.disabled = true; btn.textContent = mode === 'login' ? 'Logging in…' : 'Creating…';
     try {
-      const d = await api(mode === 'login' ? '/login' : '/signup', { body: { username: un, password: pw, display_name: $('#dn')?.value } });
+      const body = mode === 'login'
+        ? { email: un.includes('@') ? un : '', username: un, password: pw }
+        : { email: $('#em').value.trim(), username: un, password: pw, display_name: $('#dn')?.value, age_group: ageGroup };
+      const d = await api(mode === 'login' ? '/login' : '/signup', { body });
       afterLogin(d, mode === 'signup');
     } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = mode === 'login' ? 'Log In' : 'Create Account'; if (mode === 'login' && !/internet/i.test(x.message)) { S.rcFails = (S.rcFails || 0) + 1; if (S.rcFails >= 2 && window.rcOnLoginFail) rcOnLoginFail(un); } }
   };
-  const rcf = $('#rcforgot'); if (rcf) rcf.onclick = () => { if (window.rcForgotSheet) rcForgotSheet($('#un').value.trim()); else toast('Loading… try again'); };
+  const rcf = $('#rcforgot'); if (rcf) rcf.onclick = () => { if (window.rcForgotSheet) rcForgotSheet($('#un').value.trim()); else toast('Use your account email to reset password'); };
   setupGoogle();
   if (S.banMsg) { const e = $('#aerr'); if (e) e.innerHTML = '⛔ ' + esc(S.banMsg); S.banMsg = ''; }
 }
@@ -252,16 +280,15 @@ function afterLogin(d, isNew) {
   renderShell(); startLoop(); setTimeout(maybeAskMediaPerms, 6000);
   if (isNew) setTimeout(welcomeSheet, 400); else setTimeout(async () => { try { S.discoverFlag = (await api('/me')).discover; maybeDiscoverPrompt(); } catch {} }, 600);
 }
-async function setupGoogle() {
-  // Google sign-in appears only when a Google client ID is set by the admin (Settings → Reports inbox).
-  try {
-    if (S.gcfg === undefined) S.gcfg = (await api('/config')).google_client_id || '';
-    if (!S.gcfg || /NexusApp/.test(navigator.userAgent)) return; // Google blocks sign-in inside app WebViews
-    if (!window.google?.accounts) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    const box = $('#gbox'); if (!box) return; box.classList.remove('hidden');
-    google.accounts.id.initialize({ client_id: S.gcfg, callback: async r => { try { const d = await api('/auth/google', { body: { credential: r.credential } }); afterLogin(d, d.created); } catch (x) { const e = $('#aerr'); if (e) e.textContent = x.message; } } });
-    google.accounts.id.renderButton($('#gbtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', width: 300 });
-  } catch {}
+function setupGoogle() {
+  const gbtn = $('#gauth');
+  if (!gbtn || !window.NXSB?.googleSignIn) return;
+  gbtn.onclick = async () => {
+    gbtn.disabled = true;
+    gbtn.textContent = 'Connecting to Google…';
+    try { await window.NXSB.googleSignIn(); }
+    catch (x) { const e = $('#aerr'); if (e) e.textContent = x.message; gbtn.disabled = false; gbtn.textContent = 'G  Continue with Google'; }
+  };
 }
 function welcomeSheet() {
   sheet(`<h2>Welcome to Nexus, ${esc(S.me.display_name)}! 🎉</h2>
@@ -474,14 +501,16 @@ function readImageFile() { return new Promise(res => { const i = document.create
 function loadImg(file) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => rej(new Error('Could not read that image')); img.src = URL.createObjectURL(file); }); }
 async function uploadImage(file, max = 1280, square = false) {
   if (!file) return null;
-  if (file.type === 'image/gif' && file.size < 4e6) return (await api('/upload', { raw: file, type: 'image/gif' })).url;
+  if (typeof window.nxCompressWebP === 'function') {
+    return await window.nxCompressWebP(file, max, square, 155000);
+  }
   const img = await loadImg(file);
   let w = img.width, h = img.height, sx = 0, sy = 0, sw = w, sh = h;
   if (square) { const m = Math.min(w, h); sx = (w - m) / 2; sy = (h - m) / 2; sw = sh = m; w = h = m; }
   const s = Math.min(1, max / Math.max(w, h)); const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
   c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
-  return (await api('/upload', { raw: blob, type: 'image/jpeg' })).url;
+  const webp = c.toDataURL('image/webp', 0.72);
+  return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', 0.72);
 }
 function colorRow(sel) { return `<div class="colors">${COLORS.map(c => `<button type="button" style="background:${c}" data-c="${c}" class="${c === sel ? 'on' : ''}" aria-label="color ${c}"></button>`).join('')}</div>`; }
 function bindColors(v, cb) { v.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { v.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.c); }); }
@@ -1195,7 +1224,7 @@ async function renderDiscoverTab(m) {
   const el = $('#disc'); if (!el) return;
   const on = S.discoverFlag === 1;
   const card = u => {
-    const cover = u.avatar && u.avatar.startsWith('/api/file/') ? `<img class="dc-cover" src="${esc(u.avatar)}" alt="">` : `<div class="dc-cover" style="background:radial-gradient(circle at 50% 40%, ${esc(u.banner || '#7C5CFF')}, #0D0F18 75%)"><span class="dc-face">${avatar({ ...u, status: 'offline' }, 150, false)}</span></div>`;
+    const cover = u.avatar && !u.avatar.startsWith('p:') ? `<img class="dc-cover" src="${esc(u.avatar)}" alt="">` : `<div class="dc-cover" style="background:radial-gradient(circle at 50% 40%, ${esc(u.banner || '#7C5CFF')}, #0D0F18 75%)"><span class="dc-face">${avatar({ ...u, status: 'offline' }, 150, false)}</span></div>`;
     const online = u.status === 'online' || u.status === 'idle' || u.status === 'dnd';
     return `<div class="dcard" data-pu="${u.id}">
       <div class="dc-img">${cover}<span class="dc-badge ${online ? 'on' : ''}">● ${online ? 'Online' : 'Offline'}</span><button class="iconbtn sm dc-more" data-pm="${u.id}" aria-label="More">${IC.dots}</button></div>
@@ -1360,15 +1389,22 @@ function drawVideos() {
 async function subscribeBtn(ch, btn) {
   try { const d = await api(`/channel/${ch.id}/subscribe`, { body: {} }); ch.subscribed = d.subscribed; ch.subs = d.subs; return d; } catch (x) { toast(x.message); }
 }
+function omMediaEl(p, cls, extra = '') {
+  const parsed = typeof nxParseVideoUrl === 'function' ? nxParseVideoUrl(p.media) : null;
+  if (parsed && parsed.isYouTube) {
+    return `<iframe class="${cls}" src="${esc(parsed.embedUrl)}" title="${esc(p.title || 'Video')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="border:0;width:100%;${cls === 'shvid' ? 'height:100%' : 'aspect-ratio:16/9;display:block'}"></iframe>`;
+  }
+  return `<video class="${cls}" src="${esc(p.media)}" ${p.thumb ? `poster="${esc(p.thumb)}"` : ''} ${extra}></video>`;
+}
 async function openVideo(p) {
   if (!p) return;
   const scr = openScreen('video'); const ch = chOf(p); let chInfo = null;
   if (ch.id) { try { chInfo = (await api('/channel/' + ch.id)).channel; } catch {} }
   const draw = () => {
-    const cur = scr.querySelector('video.player'); const keep = cur ? { t: cur.currentTime, playing: !cur.paused } : null;
+    const cur = scr.querySelector('.player');
     if (cur) { scr.querySelector('.vmeta').innerHTML = metaHtml(); bind(); return; }
     scr.innerHTML = `<div class="shead"><button class="back" id="vback" aria-label="Back">${IC.back}</button><span class="ttl"><b>${esc(p.title)}</b><small>Open Media</small></span><button class="iconbtn" data-dl="${esc(p.media)}" aria-label="Download">${DLI}</button><button class="iconbtn" id="vmenu" aria-label="Video menu">${IC.dots}</button></div>
-      <div class="scroll"><video class="player" src="${esc(p.media)}" ${p.thumb ? `poster="${esc(p.thumb)}"` : ''} controls playsinline preload="metadata"></video><div class="vmeta">${metaHtml()}</div></div>`;
+      <div class="scroll">${omMediaEl(p, 'player', 'controls playsinline preload="metadata"')}<div class="vmeta">${metaHtml()}</div></div>`;
     $('#vback', scr).onclick = () => { closeScreen(scr); renderTab(); };
     $('#vmenu', scr).onclick = () => postMenu(p, () => { closeScreen(scr); S.om.posts = null; renderTab(); });
     bind();
@@ -1392,7 +1428,7 @@ async function openVideo(p) {
 function openShorts(list, start) {
   const scr = openScreen('shorts'); scr.classList.add('shorts');
   scr.innerHTML = `<button class="back sh-back" aria-label="Back">${IC.back}</button><div class="shlist">${list.map((p, i) => { const ch = chOf(p); return `<section class="shitem" data-i="${i}">
-      <video src="${esc(p.media)}" ${p.thumb ? `poster="${esc(p.thumb)}"` : ''} playsinline loop preload="${Math.abs(i - start) <= 1 ? 'metadata' : 'none'}"></video>
+      ${omMediaEl(p, 'shvid', `playsinline loop preload="${Math.abs(i - start) <= 1 ? 'metadata' : 'none'}"`)}
       <span class="shmute hidden">🔇 tap for sound</span>
       <div class="shside"><button data-sl="${i}" aria-label="Like">${p.liked ? IC.heartF : IC.heart}<small>${fmtNum(p.likes)}</small></button><button data-sc="${i}" aria-label="Comments">${IC.comment}<small>${fmtNum(p.comments)}</small></button><button data-sshr="${i}" aria-label="Send to friend">${IC.share}<small>Send</small></button><button data-dl="${esc(p.media)}" aria-label="Download">${DLI}<small>Save</small></button><button data-sr="${i}" aria-label="Report">${IC.flag}<small>Report</small></button></div>
       <div class="shinfo"><button class="chbtn" data-ch="${ch.id}" data-pvo="${p.user_id || p.user?.id || ''}" style="display:flex;align-items:center;gap:8px">${chAvatar(ch, 34)}<b>@${esc(ch.handle || ch.name)}</b></button><p>${esc(p.title)}</p></div></section>`; }).join('')}</div>`;
@@ -1401,10 +1437,12 @@ function openShorts(list, start) {
   const viewed = new Set();
   const io = new IntersectionObserver(es => es.forEach(e => {
     const v = e.target.querySelector('video');
-    if (e.isIntersecting && e.intersectionRatio > .6) { v.play().catch(() => { v.muted = true; e.target.querySelector('.shmute').classList.remove('hidden'); v.play().catch(() => {}); }); const i = +e.target.dataset.i; if (!viewed.has(i)) { viewed.add(i); api(`/post/${list[i].id}/view`, { body: {} }).catch(() => {}); } }
-    else v.pause();
+    if (e.isIntersecting && e.intersectionRatio > .6) {
+      if (v) v.play().catch(() => { v.muted = true; e.target.querySelector('.shmute').classList.remove('hidden'); v.play().catch(() => {}); });
+      const i = +e.target.dataset.i; if (!viewed.has(i)) { viewed.add(i); api(`/post/${list[i].id}/view`, { body: {} }).catch(() => {}); }
+    } else if (v) v.pause();
   }), { threshold: [0, .6, 1] });
-  scr.querySelectorAll('.shitem').forEach(s => { io.observe(s); const v = s.querySelector('video'); v.onclick = () => { if (v.muted) { v.muted = false; s.querySelector('.shmute').classList.add('hidden'); } else if (v.paused) v.play(); else v.pause(); }; });
+  scr.querySelectorAll('.shitem').forEach(s => { io.observe(s); const v = s.querySelector('video'); if (v) v.onclick = () => { if (v.muted) { v.muted = false; s.querySelector('.shmute').classList.add('hidden'); } else if (v.paused) v.play(); else v.pause(); }; });
   scr.querySelectorAll('[data-sl]').forEach(b => b.onclick = async () => { const p = list[+b.dataset.sl]; try { const d = await api(`/post/${p.id}/like`, { body: {} }); p.liked = d.liked; p.likes = d.likes; b.innerHTML = `${p.liked ? IC.heartF : IC.heart}<small>${fmtNum(p.likes)}</small>`; } catch (x) { toast(x.message); } });
   scr.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => commentsSheet(list[+b.dataset.sc]));
   scr.querySelectorAll('[data-sshr]').forEach(b => b.onclick = () => shareSheet(list[+b.dataset.sshr]));
@@ -1463,17 +1501,49 @@ async function creatorStudio() {
     <div class="scroll" style="padding:14px">
       <div class="studio-card" style="text-align:center">${chAvatar(ch, 84)}<div style="font-size:20px;font-weight:800;margin-top:8px">${esc(ch.name)}</div><div style="color:var(--dim);font-size:13px">@${esc(ch.handle)} • ${all.length} videos • ${fmtNum(mine.channel.subs)} followers</div>
       ${ch.description ? `<p class="sub" style="margin:8px 0 0">${esc(ch.description)}</p>` : ''}
-      <button class="btn full" id="upv">${sz(IC.camera, 20)} Upload Video to Open Media</button><button class="btn full sec" id="ups" style="margin-top:8px">${sz(IC.bolt, 18)} Upload a Short</button>
+      <button class="btn full" id="upyt">${sz(IC.play, 20)} Add YouTube / Video Link</button>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm sec" style="flex:1" id="upv">${sz(IC.camera, 16)} Video file</button><button class="btn sm sec" style="flex:1" id="ups">${sz(IC.bolt, 16)} Short</button></div>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm sec" style="flex:1" id="vch2">View channel</button><button class="btn sm sec" style="flex:1" id="edch">Edit channel</button></div></div>
       <div class="sect" style="padding-left:2px">My Uploaded Videos (${all.length})</div>
       ${all.length ? all.map(p => `<div class="pickrow"><span class="vthumb" style="width:110px;flex:none;border-radius:8px;${p.kind === 'short' ? 'aspect-ratio:9/12' : ''}">${p.thumb ? `<img src="${esc(p.thumb)}" alt="">` : ''}</span><span style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.kind === 'short' ? '⚡ ' : ''}${esc(p.title)}</b><small style="color:var(--dim)">${fmtNum(p.views)} views · ${fmtNum(p.likes)} likes · ${fmtNum(p.comments)} comments</small></span><button class="iconbtn sm" data-del="${p.id}" aria-label="Delete">${sz(IC.trash, 16)}</button></div>`).join('') :
-      `<div class="empty"><div class="big">🎞️</div><b style="color:var(--text)">No videos published yet</b><br>Tap "+ Upload Video" to upload your first video.</div>`}</div>`;
+      `<div class="empty"><div class="big">🎞️</div><b style="color:var(--text)">No videos published yet</b><br>Tap "Add YouTube / Video Link" to publish your first video.</div>`}</div>`;
   $('#sb', scr).onclick = back;
   const pick = async kind => { const f = await new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/mp4,video/webm,video/*'; i.onchange = () => res(i.files[0] || null); i.click(); }); if (f) uploadVideoSheet(f, kind); };
+  $('#upyt', scr).onclick = embedVideoSheet;
   $('#upv', scr).onclick = () => pick('video'); $('#ups', scr).onclick = () => pick('short');
   $('#vch2', scr).onclick = () => openChannel(ch.id);
   $('#edch', scr).onclick = () => editChannelSheet(ch);
   scr.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!(await NXUI.confirm('Delete this video?'))) return; try { await api(`/post/${b.dataset.del}/delete`, { body: {} }); toast('Deleted'); S.om.posts = null; creatorStudio(); } catch (x) { toast(x.message); } });
+}
+function embedVideoSheet() {
+  let kind = 'video', tag = 'Anime', vis = 'public';
+  const v = sheet(`<h2>Add YouTube / Video Link</h2>
+    <div class="seg"><button data-k="video" class="on">🎬 Video</button><button data-k="short">⚡ Short</button></div>
+    <label class="f" for="evu">YouTube or MP4/WebM URL</label><input class="in" id="evu" placeholder="https://youtube.com/watch?v=... or https://youtu.be/...">
+    <div id="evp" style="margin-top:8px"></div>
+    <label class="f" for="evt">Title</label><input class="in" id="evt" maxlength="100" placeholder="Give it a title">
+    <label class="f" for="evd">Description</label><textarea class="in" id="evd" maxlength="1000" placeholder="Optional description"></textarea>
+    <label class="f">Tag</label><div class="chips" style="padding:0;flex-wrap:wrap">${TAGS.slice(1).map(t => `<button type="button" data-t="${t}" class="${t === tag ? 'on' : ''}">#${t}</button>`).join('')}</div>
+    <label class="f">Who can watch?</label><div class="seg"><button data-v="public" class="on">🌍 Everyone</button><button data-v="friends">👥 Friends</button></div>
+    <div class="err" id="everr"></div><button class="btn full" id="evgo">Publish</button>`);
+  v.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k; v.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); });
+  v.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tag = b.dataset.t; v.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); });
+  v.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vis = b.dataset.v; v.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#evu', v).oninput = () => {
+    const parsed = typeof nxParseVideoUrl === 'function' ? nxParseVideoUrl($('#evu', v).value) : null;
+    $('#evp', v).innerHTML = parsed && parsed.thumb ? `<img src="${esc(parsed.thumb)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px">` : '';
+  };
+  $('#evgo', v).onclick = async () => {
+    const raw = $('#evu', v).value.trim(), title = $('#evt', v).value.trim();
+    if (!raw || !/^https?:\/\//i.test(raw)) { $('#everr', v).textContent = 'Paste a valid https:// YouTube or video URL'; return; }
+    if (!title) { $('#everr', v).textContent = 'Give your video a title'; return; }
+    const parsed = typeof nxParseVideoUrl === 'function' ? nxParseVideoUrl(raw) : { media: raw, thumb: '' };
+    const btn = $('#evgo', v); btn.disabled = true; btn.textContent = 'Publishing…';
+    try {
+      await api('/post', { body: { kind, media: parsed.media || raw, thumb: parsed.thumb || '', title, caption: $('#evd', v).value, tag, visibility: vis, duration: 0 } });
+      v.close(); toast(kind === 'short' ? 'Short published! ⚡' : 'Video published! 🎬'); S.om.posts = null; S.om.tag = 'All'; creatorStudio();
+    } catch (x) { $('#everr', v).textContent = x.message; btn.disabled = false; btn.textContent = 'Publish'; }
+  };
 }
 function editChannelSheet(ch) {
   let av = ch.avatar, banner = ch.banner && ch.banner.startsWith('#') ? ch.banner : COLORS[1];
@@ -1995,33 +2065,8 @@ window.addEventListener('beforeunload', () => { if (typeof CALL.id === 'number')
 const RT = { since: 0, ctl: null, up: false, lastOk: 0, syncT: null, failN: 0 };
 function syncSoon(ms = 250) { clearTimeout(RT.syncT); RT.syncT = setTimeout(() => sync(true), ms); }
 async function streamLoop() {
-  while (S.token) {
-    if (document.visibilityState !== 'visible' && !CALL.id && !(typeof VC !== 'undefined' && VC.id)) { await new Promise(r => setTimeout(r, 1000)); continue; }
-    const ctl = new AbortController(); RT.ctl = ctl; let gotAny = false;
-    const watchdog = setInterval(() => { if (Date.now() - RT.lastOk > 25000) ctl.abort(); }, 5000);
-    try {
-      RT.lastOk = Date.now();
-      const r = await fetch('/api/stream?since=' + RT.since, { headers: { authorization: 'Bearer ' + S.token }, signal: ctl.signal, cache: 'no-store' });
-      if (r.status === 401) { clearInterval(watchdog); return; }
-      if (!r.ok || !r.body) throw new Error('stream ' + r.status);
-      const rd = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
-      RT.up = true; RT.failN = 0;
-      while (true) {
-        const { value, done } = await rd.read(); if (done) break;
-        RT.lastOk = Date.now(); buf += dec.decode(value, { stream: true });
-        let k; while ((k = buf.indexOf('\n\n')) >= 0) {
-          const chunk = buf.slice(0, k); buf = buf.slice(k + 2);
-          let ev = 'message', data = '', id = 0;
-          for (const line of chunk.split('\n')) { if (line.startsWith('event: ')) ev = line.slice(7); else if (line.startsWith('data: ')) data += line.slice(6); else if (line.startsWith('id: ')) id = +line.slice(4); }
-          if (!data) continue; let d; try { d = JSON.parse(data); } catch { continue; }
-          if (ev === 'hello' || ev === 'bye') { if (d.since > RT.since) RT.since = d.since; if (ev === 'hello' && !gotAny) { gotAny = true; } continue; }
-          if (id > RT.since) RT.since = id;
-          try { onEvent(ev, d); } catch (e) { console.warn('event error', e); }
-        }
-      }
-    } catch (e) { RT.up = false; RT.failN++; }
-    clearInterval(watchdog);
-    if (RT.failN) await new Promise(r => setTimeout(r, Math.min(5000, 400 * RT.failN)));
+  if (window.NXSB && typeof window.NXSB.startRealtime === 'function') {
+    window.NXSB.startRealtime();
   }
 }
 function onEvent(ev, d) {
@@ -2074,7 +2119,7 @@ async function loop() {
 }
 let streamStarted = false;
 function startLoop() { stopLoop(); sync(true); loopT = setTimeout(loop, 3000); if (!streamStarted) { streamStarted = true; streamLoop().finally(() => { streamStarted = false; }); } }
-function stopLoop() { clearTimeout(loopT); loopT = null; RT.ctl?.abort(); }
+function stopLoop() { clearTimeout(loopT); loopT = null; RT.ctl?.abort(); try { window.NXSB?.stopRealtime?.(); } catch {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.token) { sync(true); if (S.chat) loadMessages(false); if (!streamStarted) startLoop(); } });
 window.addEventListener('popstate', () => { if ($('.veil')) $('.veil').close(); else if (S.chat) closeChat(); });
 boot();

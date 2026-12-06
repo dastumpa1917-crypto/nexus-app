@@ -1,13 +1,13 @@
 {
- "built_at": "2026-12-06T15:11:52.759Z",
+ "built_at": "2026-12-06T17:15:21.153Z",
  "files": [
   {
    "rel": "app.js",
    "how": "terser",
-   "raw": 239771,
-   "rawGz": 68763,
-   "out": 203489,
-   "outGz": 61472
+   "raw": 241319,
+   "rawGz": 68622,
+   "out": 205371,
+   "outGz": 61622
   },
   {
    "rel": "fx/nx61_intro.mp4",
@@ -36,10 +36,10 @@
   {
    "rel": "index.html",
    "how": "html-minifier",
-   "raw": 5190,
-   "rawGz": 1183,
-   "out": 5897,
-   "outGz": 1871
+   "raw": 5277,
+   "rawGz": 1191,
+   "out": 6000,
+   "outGz": 1894
   },
   {
    "rel": "lib/jsQR.js",
@@ -56,6 +56,14 @@
    "rawGz": 11653,
    "out": 21362,
    "outGz": 7586
+  },
+  {
+   "rel": "lib/supabase.js",
+   "how": "terser",
+   "raw": 222811,
+   "rawGz": 57029,
+   "out": 221926,
+   "outGz": 57249
   },
   {
    "rel": "logo.svg",
@@ -220,10 +228,10 @@
   {
    "rel": "nx25.js",
    "how": "terser",
-   "raw": 24035,
-   "rawGz": 7619,
-   "out": 18799,
-   "outGz": 6297
+   "raw": 23678,
+   "rawGz": 7451,
+   "out": 18513,
+   "outGz": 6138
   },
   {
    "rel": "nx26.js",
@@ -556,10 +564,10 @@
   {
    "rel": "nx56.js",
    "how": "terser",
-   "raw": 16529,
-   "rawGz": 5862,
-   "out": 13879,
-   "outGz": 5178
+   "raw": 16399,
+   "rawGz": 5770,
+   "out": 13768,
+   "outGz": 5092
   },
   {
    "rel": "nx56profile.css",
@@ -644,9 +652,9 @@
   {
    "rel": "nx60.js",
    "how": "terser",
-   "raw": 37445,
-   "rawGz": 11476,
-   "out": 32123,
+   "raw": 37446,
+   "rawGz": 11481,
+   "out": 32126,
    "outGz": 10347
   },
   {
@@ -732,10 +740,10 @@
   {
    "rel": "nx71quickl.js",
    "how": "terser",
-   "raw": 20244,
-   "rawGz": 6271,
-   "out": 16090,
-   "outGz": 5107
+   "raw": 20346,
+   "rawGz": 6298,
+   "out": 16184,
+   "outGz": 5136
   },
   {
    "rel": "nx72notes.js",
@@ -794,6 +802,14 @@
    "outGz": 6511
   },
   {
+   "rel": "nx_supabase.js",
+   "how": "terser",
+   "raw": 54308,
+   "rawGz": 11954,
+   "out": 35223,
+   "outGz": 9195
+  },
+  {
    "rel": "styles.css",
    "how": "csso",
    "raw": 47048,
@@ -804,10 +820,10 @@
   {
    "rel": "sw.js",
    "how": "terser",
-   "raw": 1876,
-   "rawGz": 936,
-   "out": 1283,
-   "outGz": 685
+   "raw": 1319,
+   "rawGz": 642,
+   "out": 879,
+   "outGz": 455
   },
   {
    "rel": "tab-site.json",
@@ -828,16 +844,16 @@
   {
    "rel": "worker.js",
    "how": "copy",
-   "raw": 887650,
-   "rawGz": 241607,
-   "out": 887650,
-   "outGz": 241607
+   "raw": 887599,
+   "rawGz": 241571,
+   "out": 887599,
+   "outGz": 241571
   }
  ],
  "total": {
-  "raw": 1920081,
-  "rawGz": 590993,
-  "min": 1487392,
-  "minGz": 507864
+  "raw": 2197894,
+  "rawGz": 659321,
+  "min": 1745822,
+  "minGz": 574035
  }
 }

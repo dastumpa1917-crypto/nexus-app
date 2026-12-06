@@ -9,8 +9,7 @@
   const $e = (s, r) => (r || document).querySelector(s);
   const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tst = m => { try { (window.toast || window.tst || alert)(m); } catch (e) {} };
-  const API = async (p, body) => { const o = { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' } }; if (typeof S !== 'undefined' && S.token) o.headers.authorization = 'Bearer ' + S.token; if (body) o.body = JSON.stringify(body);
-    const r = await fetch('/api' + p, o); let j = {}; try { j = await r.json(); } catch (e) {} if (!r.ok) { const er = new Error(j.error || ('Error ' + r.status)); er.status = r.status; throw er; } return j; };
+  const API = async (p, body) => (typeof window.api === 'function' ? window.api(p, body ? { body } : {}) : {});
   X.ytIcon = '<svg class="nxsg-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FF0033"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M10.2 9.3v5.4l4.5-2.7z" fill="#fff"/></svg>';
   X.spIcon = '<svg class="nxsg-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1DB954"/><path d="M6.6 9.4c3.6-1.1 7.6-.8 10.9 1M7.2 12.4c3-.8 6.2-.5 8.9 1M7.8 15.2c2.4-.6 4.8-.4 6.9.8" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round"/></svg>';
   X.badge = (pf, big) => pf === 'sp' ? `<span class="nxsg-bdg sp${big ? ' big' : ''}">${X.spIcon} Spotify</span>` : `<span class="nxsg-bdg yt${big ? ' big' : ''}">${X.ytIcon} YouTube Music</span>`;

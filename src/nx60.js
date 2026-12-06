@@ -71,7 +71,7 @@
   };
   NX60.loadPub = async function (force) {
     if (!force && NX60.pub && Date.now() - NX60.pub.at < 120e3) return NX60.pub;
-    try { const r = await fetch('/api/o48/pub'); const d = await r.json(); NX60.pub = { ...d, at: Date.now() }; NX60.applyPub(); } catch (e) {}
+    try { const d = typeof api === 'function' ? await api('/o48/pub') : {}; NX60.pub = { ...d, at: Date.now() }; NX60.applyPub(); } catch (e) {}
     return NX60.pub;
   };
   function decorate() {

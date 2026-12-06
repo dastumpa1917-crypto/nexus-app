@@ -87,7 +87,7 @@
   AV.open = open;
   AV.png = async function (c) { const svg = AV.svg(c, 512); const im = new Image(); await new Promise((r, j) => { im.onload = r; im.onerror = () => j(new Error("Couldn't draw the avatar")); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
     const cv = document.createElement('canvas'); cv.width = cv.height = 512; cv.getContext('2d').drawImage(im, 0, 0, 512, 512); return await new Promise(r => cv.toBlob(r, 'image/png')); };
-  AV.upload = async function (c) { const b = await AV.png(c); const r = await fetch('/api/upload', { method: 'POST', headers: { authorization: 'Bearer ' + (S.token || localStorage.getItem('nx_token')), 'content-type': 'image/png' }, body: b }); const j = await r.json(); if (!j.url) throw new Error(j.error || 'Upload failed'); return j.url; };
+  AV.upload = async function (c) { const b = await AV.png(c); return typeof nxCompressWebP === 'function' ? await nxCompressWebP(b, 512, true, 140000) : (await api('/upload', { raw: b, type: 'image/png' })).url; };
   async function get(uid) { const c = AV.cache[uid]; if (c && Date.now() - c.at < 60000) return c; try { const d = await api('/v40/avatar/' + uid); AV.cache[uid] = { ...(d.avatar || {}), none: !d.avatar, at: Date.now() }; } catch (e) { AV.cache[uid] = { none: true, at: Date.now() }; } return AV.cache[uid]; }
   // profile: "👕 Avatar" chip (own: opens the maker; others: shows their avatar when it isn't already their profile picture)
   function paint() {
