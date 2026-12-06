@@ -70,6 +70,31 @@
     }
   };
 
+
+  // Load saved Owner Dashboard ad overrides from localStorage
+  try {
+    var savedAds = JSON.parse(localStorage.getItem('nexus_owner_ads_v1') || 'null');
+    if (savedAds && typeof savedAds === 'object') {
+      if (typeof savedAds.enabled === 'boolean') NEXUS_ADS_CONFIG.enabled = savedAds.enabled;
+      if (typeof savedAds.previewPlaceholdersOnLocalhost === 'boolean') NEXUS_ADS_CONFIG.previewPlaceholdersOnLocalhost = savedAds.previewPlaceholdersOnLocalhost;
+      if (typeof savedAds.adsenseClient === 'string') NEXUS_ADS_CONFIG.adsenseClient = savedAds.adsenseClient;
+      if (savedAds.slots && typeof savedAds.slots === 'object') {
+        ['mediaFeed', 'openMediaFeed', 'discoverTab'].forEach(function (k) {
+          if (savedAds.slots[k] && NEXUS_ADS_CONFIG.slots[k]) {
+            var srcS = savedAds.slots[k];
+            var dstS = NEXUS_ADS_CONFIG.slots[k];
+            if (typeof srcS.enabled === 'boolean') dstS.enabled = srcS.enabled;
+            if (typeof srcS.provider === 'string') dstS.provider = srcS.provider;
+            if (typeof srcS.adsenseSlot === 'string') dstS.adsenseSlot = srcS.adsenseSlot;
+            if (typeof srcS.scriptSrc === 'string') dstS.scriptSrc = srcS.scriptSrc;
+            if (typeof srcS.containerId === 'string') dstS.containerId = srcS.containerId;
+            if (srcS.sponsor && typeof srcS.sponsor === 'object') Object.assign(dstS.sponsor, srcS.sponsor);
+          }
+        });
+      }
+    }
+  } catch (e) {}
+
   window.NEXUS_ADS_CONFIG = NEXUS_ADS_CONFIG;
 
   var dismissed = Object.create(null);

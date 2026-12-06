@@ -90,7 +90,7 @@
   try { const of = window.fetch; window.fetch = async function () { const r = await of.apply(this, arguments); try { if (r.status === 503 && String(arguments[0] || '').startsWith('/api/') && !String(arguments[0]).startsWith('/api/o48/pub')) setTimeout(() => NX60.loadPub(true), 50); } catch (e) {} return r; }; } catch (e) {}
 
   // ---------------- 👑 the dashboard ----------------
-  const TABS = [['stats', '📊 Stats'], ['users', '👥 Users'], ['econ', '🪙 Economy'], ['content', '📝 Content'], ['servers', '🏠 Servers'], ['bots', '🤖 Bots'], ['app', '⚙️ App'], ['plus', '⭐ Plus'], ['log', '📜 Log'], ['safety', '🔒 Safety']];
+  const TABS = [['stats', '📊 Stats'], ['users', '👥 Users'], ['econ', '🪙 Economy'], ['content', '📝 Content'], ['servers', '🏠 Servers'], ['bots', '🤖 Bots'], ['studio', '🎛️ All-in-One'], ['app', '⚙️ App'], ['plus', '⭐ Plus'], ['log', '📜 Log'], ['safety', '🔒 Safety']];
   let ALL = null;
   const lockCard = () => `<div class="nx60-card nx60-lock"><h4>🔒 Safety rules (locked)</h4><p class="sub">These keep kids safe. Nobody can turn them off, not even the Owner.</p><ul style="padding-left:18px;margin:0">${(ALL && ALL.safety || []).map(s => `<li>${$e(s)}</li>`).join('')}</ul></div>`;
   NX60.open = async function (tab) {
@@ -108,7 +108,7 @@
   };
   async function paint(scr) {
     const b = scr.querySelector('#nx60b'); if (!b) return; const t = NX60.tab;
-    try { await ({ stats: pStats, users: pUsers, econ: pEcon, content: pContent, servers: pServers, bots: pBots, app: pApp, log: pLog, safety: pSafety, plus: b => (window.NX55P ? NX55P.ownerPanel(b) : (b.innerHTML = '<p class="note">Loading…</p>')) })[t](b, scr); } catch (x) { b.innerHTML = `<p class="note">${$e(x.message)}</p>`; }
+    try { await ({ stats: pStats, users: pUsers, econ: pEcon, content: pContent, servers: pServers, bots: pBots, app: pApp, log: pLog, safety: pSafety, studio: b => (window.NX80OWN ? NX80OWN.render(b) : (b.innerHTML = '<p class="note">Loading…</p>')), plus: b => (window.NX55P ? NX55P.ownerPanel(b) : (b.innerHTML = '<p class="note">Loading…</p>')) })[t](b, scr); } catch (x) { b.innerHTML = `<p class="note">${$e(x.message)}</p>`; }
   }
   async function pStats(b) {
     b.innerHTML = '<p class="note">Loading stats…</p>'; const s = await api('/o48/stats');

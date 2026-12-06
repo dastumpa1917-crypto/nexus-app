@@ -61,6 +61,19 @@
     }
   };
 
+
+  // Load saved Owner Dashboard overrides from localStorage (ageWall stays strictly locked)
+  try {
+    var savedCfg = JSON.parse(localStorage.getItem('nexus_owner_cfg_v1') || 'null');
+    if (savedCfg && typeof savedCfg === 'object') {
+      if (typeof savedCfg.appName === 'string' && savedCfg.appName.trim()) NEXUS_CONFIG.appName = savedCfg.appName.trim();
+      if (savedCfg.theme && typeof savedCfg.theme === 'object') Object.assign(NEXUS_CONFIG.theme, savedCfg.theme);
+      if (savedCfg.uploadLimits && typeof savedCfg.uploadLimits === 'object') Object.assign(NEXUS_CONFIG.uploadLimits, savedCfg.uploadLimits);
+      if (savedCfg.features && typeof savedCfg.features === 'object') Object.assign(NEXUS_CONFIG.features, savedCfg.features);
+      if (savedCfg.roles && typeof savedCfg.roles === 'object') Object.assign(NEXUS_CONFIG.roles, savedCfg.roles);
+    }
+  } catch (e) {}
+
   window.NEXUS_CONFIG = NEXUS_CONFIG;
   window.NEXUS_RULES = NEXUS_CONFIG;
 
