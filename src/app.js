@@ -609,7 +609,7 @@ async function profileSheet(uid, server) {
   v.innerHTML = `<div class="upage" role="dialog" aria-modal="true" aria-label="Profile of ${esc(u.display_name)}">
     <div class="uphead"><button class="back" data-x="back" aria-label="Back">${IC.back}</button><span class="ttl"><b>${esc(u.display_name)}</b>${u.username ? `<small>@${esc(u.username)}</small>` : ''}</span><button class="iconbtn" data-x="more" aria-label="More options">${IC.dots}</button></div>
     <div class="upscroll">
-      <div class="prof-banner up-banner" style="background:linear-gradient(135deg, ${esc(u.banner)}, ${esc(u.banner)}88 60%, #1e1f22)"><span class="prof-av">${avatar(u, 92)}</span></div>
+      <div class="prof-banner up-banner" style="background:linear-gradient(135deg, ${esc(u.banner)}, ${esc(u.banner)}88 60%, #0D0F18)"><span class="prof-av">${avatar(u, 92)}</span></div>
       <div class="up-body">
         <h2 class="prof-name">${esc(u.display_name)}${rb(u)}</h2>
         ${u.username ? `<div class="prof-user">@${esc(u.username)}</div>` : ''}
@@ -665,7 +665,7 @@ function renderProfileTab(m) {
   S.ptab ||= 'main';
   const badges = [...roleChips(u), ['🌟', 'Early Supporter', '#f0b232'], ...(S.servers.some(s => s.owner_id === u.id) ? [['👑', 'Server Owner', '#eb459e']] : []), ...(S.myChannel ? [['🎬', 'Creator', '#f23f43']] : []), ['🔥', days + ' day' + (days > 1 ? 's' : '') + ' streak', '#23a55a']];
   m.innerHTML = `<div class="tab" style="background:var(--bg2);position:relative"><div class="scroll pscroll" style="padding-bottom:16px">
-    <div class="prof-banner" style="background:linear-gradient(135deg, ${esc(u.banner)}, ${esc(u.banner)}88 60%, #1e1f22)">
+    <div class="prof-banner" style="background:linear-gradient(135deg, ${esc(u.banner)}, ${esc(u.banner)}88 60%, #0D0F18)">
       <button class="pnote" data-x="status">${u.note ? '💭 ' + esc(u.note) : '+ Add a note'}</button>
       <span class="prof-av">${avatar(u, 92)}</span></div>
     <div class="prof-body">
@@ -787,8 +787,8 @@ function chatTitle() {
   return { t: convTitle(conv), s: typers.length ? typers.join(', ') + ' typing…' : conv.members.length + ' members', av: convAvatar(conv, 36) };
 }
 function chatBg(st) {
-  if (st.wallpaper) return `linear-gradient(rgba(10,10,20,.35),rgba(10,10,20,.35)), url("${st.wallpaper}") center/cover no-repeat, #313338`;
-  if (st.theme) return `linear-gradient(180deg, ${st.theme}40 0%, ${st.theme}00 55%), #313338`;
+  if (st.wallpaper) return `linear-gradient(rgba(7,8,13,.45),rgba(7,8,13,.45)), url("${st.wallpaper}") center/cover no-repeat, #07080D`;
+  if (st.theme) return `linear-gradient(180deg, ${st.theme}38 0%, ${st.theme}00 55%), #07080D`;
   return '';
 }
 function drawChatFrame() {
@@ -1195,7 +1195,7 @@ async function renderDiscoverTab(m) {
   const el = $('#disc'); if (!el) return;
   const on = S.discoverFlag === 1;
   const card = u => {
-    const cover = u.avatar && u.avatar.startsWith('/api/file/') ? `<img class="dc-cover" src="${esc(u.avatar)}" alt="">` : `<div class="dc-cover" style="background:radial-gradient(circle at 50% 40%, ${esc(u.banner || '#5865F2')}, #16152b 75%)"><span class="dc-face">${avatar({ ...u, status: 'offline' }, 150, false)}</span></div>`;
+    const cover = u.avatar && u.avatar.startsWith('/api/file/') ? `<img class="dc-cover" src="${esc(u.avatar)}" alt="">` : `<div class="dc-cover" style="background:radial-gradient(circle at 50% 40%, ${esc(u.banner || '#7C5CFF')}, #0D0F18 75%)"><span class="dc-face">${avatar({ ...u, status: 'offline' }, 150, false)}</span></div>`;
     const online = u.status === 'online' || u.status === 'idle' || u.status === 'dnd';
     return `<div class="dcard" data-pu="${u.id}">
       <div class="dc-img">${cover}<span class="dc-badge ${online ? 'on' : ''}">● ${online ? 'Online' : 'Offline'}</span><button class="iconbtn sm dc-more" data-pm="${u.id}" aria-label="More">${IC.dots}</button></div>

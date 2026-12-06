@@ -35,11 +35,11 @@
   NXUI.toast = (msg, ms) => { if (typeof toast === 'function') return toast(msg, ms); };
   try { window.alert = t => { NXUI.alert(t); }; } catch (e) {}
   const css = document.createElement('style'); css.id = 'nxui-css'; css.textContent = `
-  :root{--lg-bg:rgba(30,26,48,.52);--lg-bg2:rgba(22,20,36,.62);--lg-brd:rgba(255,255,255,.16);--lg-hi:rgba(255,255,255,.30);--lg-blur:blur(24px) saturate(180%);--lg-spring:cubic-bezier(.34,1.56,.64,1);
-    --lg-sheen:linear-gradient(125deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 28%,rgba(255,255,255,0) 50%,rgba(255,255,255,.06) 72%,rgba(255,255,255,.12) 100%)}
-  .nxui-veil{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,5,12,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:nxlgFade .22s ease-out both}
+  :root{--lg-bg:rgba(15,18,30,.72);--lg-bg2:rgba(11,13,22,.82);--lg-brd:rgba(255,255,255,.11);--lg-hi:rgba(255,255,255,.22);--lg-blur:blur(24px) saturate(180%);--lg-spring:cubic-bezier(.34,1.56,.64,1);
+    --lg-sheen:linear-gradient(125deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 28%,rgba(255,255,255,0) 50%,rgba(255,255,255,.05) 72%,rgba(255,255,255,.10) 100%)}
+  .nxui-veil{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(4,5,10,.58);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:nxlgFade .22s ease-out both}
   .nxui-veil.out{animation:nxlgFadeOut .17s ease-in both}.nxui-veil.out .nxui-dlg{animation:nxlgPopOut .17s ease-in both}
-  .nxui-dlg{position:relative;width:min(360px,100%);background-color:rgba(32,28,52,.78)!important;padding:20px 18px 14px;border-radius:26px;color:var(--text,#fff);text-align:center;animation:nxlgPop .28s var(--lg-spring) both}
+  .nxui-dlg{position:relative;width:min(360px,100%);background-color:rgba(17,20,34,.88)!important;padding:20px 18px 14px;border-radius:26px;color:var(--text,#fff);text-align:center;animation:nxlgPop .28s var(--lg-spring) both}
   .nxui-t{margin:0 0 6px;font-size:18px}.nxui-msg{margin:2px 4px 14px;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
   .nxui-in{width:100%;box-sizing:border-box;margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.28);color:var(--text,#fff);font:inherit;font-size:16px;outline:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
   .nxui-in:focus{border-color:rgba(167,139,250,.8);box-shadow:0 0 0 3px rgba(139,92,246,.28),inset 0 1px 2px rgba(0,0,0,.35)}
@@ -62,7 +62,7 @@
   @keyframes nxlgPop{0%{opacity:0;transform:scale(.86)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}@keyframes nxlgPopOut{to{opacity:0;transform:scale(.92)}}
   @keyframes nxlgUp{0%{transform:translateY(40px) scale(.98);opacity:.4}100%{transform:none;opacity:1}}
   @keyframes nxlgSheen{0%{background-position:0% 0%}100%{background-position:100% 100%}}
-  @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.nxui-dlg,.veil>.sheet,.toast,.nxmn-box,.nxbt-box,nav.bottom,#nxmubar,.shead{background-color:rgba(24,22,38,.97)!important}}
+  @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.nxui-dlg,.veil>.sheet,.toast,.nxmn-box,.nxbt-box,nav.bottom,#nxmubar,.shead{background-color:rgba(13,15,24,.97)!important}}
   @media (prefers-reduced-motion:reduce){.nxui-veil,.nxui-dlg,.veil>.sheet,.toast,.nxmn-box,.nxbt-box,.btn,.nxui-b{animation:none!important;transition:none!important}}`;
   (document.head || document.documentElement).appendChild(css);
 })();
