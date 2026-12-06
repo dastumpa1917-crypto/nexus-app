@@ -1,0 +1,4 @@
+/* Nexus v57: Settings is back on the Profile page as a small gear in the banner corner (it left the bottom glass bar, which is now Quests, Shop, Boost). Namespace nx57. */
+.prof-banner > .nx57gear{position:absolute;top:10px;right:10px;z-index:3;width:36px;height:36px;padding:0;margin:0;border:1px solid rgba(255,255,255,.26);border-radius:50%;display:grid;place-items:center;color:#E5E1F5;background:rgba(20,19,31,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer}
+.prof-banner > .nx57gear svg{width:19px;height:19px}
+.prof-banner > .nx57gear:active{transform:scale(.96)}

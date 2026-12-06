@@ -1,0 +1,22 @@
+/* nx53-splash (v53): Paradox's particle opening, adapted. Everything is scoped under #nx53-splash; no global rules.
+   Canvas draws the particles and NEXUS; "by PARADOX" is HTML text (letter-spacing works on every WebView).
+   Hard stop by CSS at 3.5 s; reduced motion shows a still logo for 1 s. */
+html.nx53-skip #nx53-splash{display:none}
+#nx53-splash{position:fixed;left:0;top:0;width:100%;height:100%;z-index:9000;overflow:hidden;background:#07070d;transition:opacity .45s ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent;animation:nx53-kill 0s linear 3.5s forwards}
+#nx53-splash.nx53-fade{opacity:0;pointer-events:none}
+@keyframes nx53-kill{to{visibility:hidden;pointer-events:none}}
+#nx53-splash canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#nx53-splash .nx53-sub{position:absolute;left:0;right:0;top:calc(50% + var(--nx53-sub,74px));margin:0;text-align:center;font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:3px;color:#94a3b8;text-shadow:0 0 12px rgba(139,92,246,.85);opacity:0;animation:nx53-sub 1s 1.5s linear forwards}
+@keyframes nx53-sub{to{opacity:1}}
+#nx53-splash .nx53-fb{position:absolute;left:0;right:0;top:44%;margin:0;transform:translateY(-50%);text-align:center;font:800 clamp(56px,22vw,96px)/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.08em;color:#fff;visibility:hidden;animation:nx53-fbs 0s linear .9s forwards}
+@keyframes nx53-fbs{to{visibility:visible}}
+#nx53-splash.nx53-run .nx53-fb{display:none}
+#nx53-splash .nx53-still{display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#nx53-splash .nx53-still img{width:96px;height:96px;filter:drop-shadow(0 10px 36px rgba(123,92,255,.6))}
+#nx53-splash .nx53-still h1{margin:16px 0 6px;font:800 40px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:6px;color:#fff}
+#nx53-splash .nx53-still p{margin:0;font:500 13px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:3px;color:#94a3b8}
+@media (prefers-reduced-motion: reduce){
+#nx53-splash{animation:nx53-kill 0s linear 1.3s forwards}
+#nx53-splash canvas,#nx53-splash .nx53-sub,#nx53-splash .nx53-fb{display:none}
+#nx53-splash .nx53-still{display:flex}
+}

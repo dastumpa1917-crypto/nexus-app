@@ -1,0 +1,1 @@
+{"name":"nexus-build","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"csso":"5.0.5","html-minifier-terser":"7.2.0","terser":"5.51.2"}}

@@ -1,0 +1,19 @@
+name = "nexus-paradox"
+main = "src/worker.js"
+compatibility_date = "2026-08-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+# Fill in your own Cloudflare D1 and R2 IDs when deploying independently:
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "nexus-db"
+# database_id = "YOUR_D1_DATABASE_ID"
+#
+# [[r2_buckets]]
+# binding = "FILES"
+# bucket_name = "nexus-files"

@@ -1,0 +1,5 @@
+.tab>.pbar{align-self:stretch!important;margin:8px 12px 10px!important;padding:6px 8px!important;gap:2px!important;display:flex!important;justify-content:space-between}
+.tab>.pbar button{flex:1 1 0;min-width:0;padding:6px 2px!important}
+.tab>.pbar button svg{width:22px;height:22px}
+.tab>.pbar button span{white-space:nowrap}
+.prof-banner>.nx57gear{display:none!important}

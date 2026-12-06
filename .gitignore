@@ -1,0 +1,7 @@
+node_modules/
+site/
+*.apk
+*.keystore
+*.keystore.pass
+.env
+.dev.vars

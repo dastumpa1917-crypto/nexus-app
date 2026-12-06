@@ -1,0 +1,14 @@
+/* Nexus v56 - profile tab: the bottom bar is a floating Liquid Glass pill with three buttons: Shop, Boost, Settings.
+   Quests left the bar; it still opens from the Parabits balance card on this page and the Parabits chip at the top.
+   It stays in its own strip under the scroll area (v54 layout), so it never covers About me. Blur is 12px (cheap on low-end phones).
+   Namespace nx56. Styles only. Rollback: publish rollback_v55_site. */
+.tab > .pbar{position:relative;z-index:40;flex:none;align-self:center;margin:8px auto 10px;padding:6px 10px;gap:6px;border-radius:999px;
+  background-color:rgba(150,140,205,.16);background-image:var(--lg-sheen,linear-gradient(125deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 50%,rgba(255,255,255,.1)));background-size:220% 220%;
+  -webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);
+  border:1px solid rgba(255,255,255,.26);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.08),0 10px 26px rgba(0,0,0,.4)}
+.tab > .pbar button{padding:6px 16px;border-radius:999px;color:#E5E1F5}
+.tab > .pbar button:active{background:rgba(255,255,255,.12)}
+/* the maple frame's leaf dots stay off on your own profile (v54); the glass only tints what is behind it */
+.tab.nx51c-pf-pf_maple::before{display:none}
+.tab > .pscroll{padding-bottom:18px!important}

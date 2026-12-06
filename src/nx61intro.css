@@ -1,0 +1,8 @@
+.nx61ov{position:fixed;inset:0;z-index:99999;background:#05050a;display:flex;align-items:center;justify-content:center;transition:opacity .5s;overflow:hidden}.nx61ov.out{opacity:0;pointer-events:none}
+.nx61c{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#1a1426,#05050a 70%);transition:opacity .6s}.nx61ov.play .nx61c{opacity:0}
+.nx61c i{position:absolute;top:-10%;width:70%;height:45%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,50,85,.9),transparent);filter:blur(22px);animation:nx61d 3s ease-in-out infinite alternate}
+.nx61c i:nth-child(1){left:-15%}.nx61c i:nth-child(2){left:35%;top:5%;animation-delay:-1s}.nx61c i:nth-child(3){right:-15%;top:-5%;animation-delay:-2s}.nx61c i:nth-child(4){left:10%;top:30%;opacity:.7;animation-delay:-.5s}.nx61c i:nth-child(5){right:5%;top:35%;opacity:.7;animation-delay:-1.5s}
+@keyframes nx61d{to{transform:translateX(30px) scale(1.12)}}
+.nx61v{position:relative;max-width:100%;max-height:100%;opacity:0;transition:opacity .6s}.nx61ov.play .nx61v{opacity:1}
+.nx61skip{position:absolute;top:14px;right:14px;border:1px solid rgba(255,255,255,.3);background:rgba(20,19,31,.55);color:#e5e1f5;border-radius:999px;padding:6px 14px;font-size:13px}
+@media (prefers-reduced-motion:reduce){.nx61c i{animation:none}}

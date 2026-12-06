@@ -1,0 +1,110 @@
+/* ===== Nexus v51: 40 shop cosmetics (nx51c*) — pure CSS/SVG, original art. Namespace nx51c. ===== */
+/* animations pause when off-screen (JS adds nx51c-paused); reduced-motion users get the still look */
+.nx51c-paused,.nx51c-paused::before,.nx51c-paused::after,.nx51c-paused *,.nx51c-paused *::before,.nx51c-paused *::after{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.nx51c-anim,.nx51c-anim *,.nx51c-anim::before,.nx51c-anim::after{animation:none!important}}
+
+/* ---------- 1. Avatar decorations (slot deco) ---------- */
+.nx51c-sp{position:absolute;inset:0;transform:rotate(var(--a,0deg))}
+.nx51c-orb{position:absolute;inset:0;animation:nx51c-spin 9s linear infinite}
+@keyframes nx51c-spin{to{transform:rotate(360deg)}}
+.nx51c-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.nxps-deco[data-d=deco_x51_glitch]::before{content:"";position:absolute;inset:14%;border:3px solid #22d3ee;border-radius:12%;box-shadow:0 0 8px #22d3ee,inset 0 0 6px #22d3ee;animation:nx51c-jit 2.2s steps(1) infinite}
+.nxps-deco[data-d=deco_x51_glitch]::after{content:"";position:absolute;inset:11%;border:2px solid #ec4899;border-radius:12%;opacity:.85;animation:nx51c-jit2 1.4s steps(1) infinite}
+.nx51c-gl{position:absolute;height:3px;background:#ec4899;box-shadow:0 0 6px #ec4899;animation:nx51c-tear 1.6s steps(1) infinite}
+@keyframes nx51c-jit{0%,100%{transform:none}25%{transform:translate(2px,0)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,-1px)}}
+@keyframes nx51c-jit2{0%{transform:translate(-3px,0)}33%{transform:translate(3px,-1px)}66%{transform:none}}
+@keyframes nx51c-tear{0%{opacity:0;transform:translateX(-6px)}20%{opacity:1;transform:translateX(4px)}40%,100%{opacity:0}}
+.nx51c-sp::before{content:"";position:absolute;left:50%;top:6%;width:13%;height:17%;margin-left:-6.5%;border-radius:0 100% 0 100%;background:linear-gradient(135deg,#fdf2f8,#f9a8d4 60%,#ec4899);box-shadow:0 1px 3px #0004}
+.nxps-deco[data-d=deco_x51_dragon]::before{content:"";position:absolute;inset:8%;border-radius:50%;border:4px solid #d4a017;box-shadow:0 0 10px #facc15aa,inset 0 0 10px #facc15aa;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 6px,#fde68a66 6px 7.5px);animation:nx51c-shim 2.6s ease-in-out infinite}
+.nxps-deco[data-d=deco_x51_dragon]::after{content:"";position:absolute;inset:3%;border-radius:50%;border:1px dashed #fde68a;opacity:.7}
+@keyframes nx51c-shim{50%{filter:brightness(1.35)}}
+.nx51c-cr{position:absolute;background:linear-gradient(160deg,#ddd6fe,#7c3aed 50%,#312e81);clip-path:polygon(50% 0,100% 40%,80% 100%,20% 100%,0 40%);transform-origin:50% 100%;filter:drop-shadow(0 0 3px #a78bfa);animation:nx51c-gr 3.2s ease-in-out infinite alternate}
+@keyframes nx51c-gr{from{transform:scaleY(.8)}to{transform:scaleY(1.06)}}
+.nx51c-fl{position:absolute;bottom:-2%;width:12%;height:20%;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 80%,#fef9c3,#fb923c 45%,#dc262600 72%);transform-origin:50% 100%;animation:nx51c-flk .9s ease-in-out infinite alternate}
+@keyframes nx51c-flk{from{transform:scale(.8,.7);opacity:.7}to{transform:scale(1,1.15);opacity:1}}
+.nxps-deco[data-d=deco_x51_starlight]::before{content:"";position:absolute;inset:9%;border-radius:50%;border:1.5px solid #cbd5e1;box-shadow:0 0 6px #e2e8f088}
+.nx51c-st::before{width:8%;height:8%;top:8%;margin-left:-4%;background:#fff;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);box-shadow:none;filter:drop-shadow(0 0 3px #fff);animation:nx51c-tw 2.4s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes nx51c-tw{50%{opacity:.25;transform:scale(.7)}}
+.nx51c-hb{position:absolute;width:20%;height:4px;background:repeating-linear-gradient(90deg,#84cc16 0 4px,#14532d 4px 6px);transform-origin:0 50%;animation:nx51c-hp 2.4s steps(4) infinite}
+@keyframes nx51c-hp{from{transform:scaleX(1)}to{transform:scaleX(.3)}}
+.nxps-deco[data-d=deco_x51_pixel]::before{content:"";position:absolute;inset:12%;border:4px solid #4ade80;box-shadow:0 0 0 3px #14532d,inset 0 0 0 3px #14532d}
+.nxps-deco[data-d=deco_x51_toxic]::before{content:"";position:absolute;inset:6%;border-radius:50%;border:4px solid #84cc16;box-shadow:0 0 10px #84cc16,inset 0 0 8px #84cc16;animation:nx51c-pls 1.8s ease-in-out infinite}
+.nxps-deco[data-d=deco_x51_toxic]::after{content:"";position:absolute;top:-3%;left:30%;width:40%;height:9%;border-radius:4px;background:repeating-linear-gradient(-45deg,#facc15 0 5px,#171717 5px 10px);box-shadow:0 0 4px #000a;animation:nx51c-pls 1.8s ease-in-out infinite reverse}
+@keyframes nx51c-pls{50%{opacity:.45}}
+.nx51c-wg{position:absolute;top:18%;width:40%;height:52%;background:linear-gradient(160deg,#ffffff,#e0f2fe 55%,#bae6fd);box-shadow:inset -5px -3px 0 #bae6fd88;filter:drop-shadow(0 0 3px #fff8)}
+.nx51c-wl{left:-16%;border-radius:100% 0 100% 0;transform-origin:100% 50%;animation:nx51c-flapl 2.8s ease-in-out infinite}
+.nx51c-wr{right:-16%;border-radius:0 100% 0 100%;transform-origin:0 50%;animation:nx51c-flapr 2.8s ease-in-out infinite}
+@keyframes nx51c-flapl{50%{transform:scaleX(.82) rotate(-6deg)}}
+@keyframes nx51c-flapr{50%{transform:scaleX(.82) rotate(6deg)}}
+.nxps-deco[data-d=deco_x51_angel]::before{content:"";position:absolute;left:30%;width:40%;top:-9%;height:11%;border:3px solid #fde047;border-radius:50%;box-shadow:0 0 8px #fde047;animation:nx51c-bob 3s ease-in-out infinite}
+@keyframes nx51c-bob{50%{transform:translateY(-3px)}}
+.nx51c-ar{position:absolute;border-radius:50%;border:5px solid transparent;border-top-color:#6d28d9;border-left-color:#a78bfa;transform:rotate(var(--r,0deg));animation:nx51c-wv 2.4s ease-in-out infinite alternate;animation-delay:var(--dl,0s)}
+@keyframes nx51c-wv{to{transform:rotate(calc(var(--r,0deg) + 28deg))}}
+
+/* ---------- 2. Nameplates (username banner behind the name) ---------- */
+.nx51c-np{display:inline-block;position:relative;isolation:isolate;overflow:hidden;padding:1px 8px;border-radius:9px;line-height:1.4;max-width:100%;vertical-align:middle}
+.nx51c-np::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+.nx51c-np[data-np=np_circuit]{background:repeating-linear-gradient(90deg,#0b1215 0 12px,#0f766e55 12px 13px),repeating-linear-gradient(0deg,#0b1215 0 8px,#0f766e44 8px 9px),#0b1215;color:#ccfbf1!important;text-shadow:0 0 6px #2dd4bf}
+.nx51c-np[data-np=np_circuit]::before{background:linear-gradient(90deg,transparent,#2dd4bf55,transparent);background-size:200% 100%;animation:nx51c-sweep 2.6s linear infinite}
+@keyframes nx51c-sweep{from{background-position:150% 0}to{background-position:-50% 0}}
+.nx51c-np[data-np=np_synthwave]{background:linear-gradient(90deg,#ff2d95,#a21caf 60%,#4c1d95);color:#fff!important;text-shadow:0 1px 2px #0006}
+.nx51c-np[data-np=np_synthwave]::before{background:radial-gradient(circle at 85% 120%,#fde047 0 14%,#f472b6aa 26%,transparent 40%)}
+.nx51c-np[data-np=np_galaxy]{background:radial-gradient(circle at 20% 30%,#c084fc66,transparent 40%),radial-gradient(circle at 80% 70%,#38bdf866,transparent 45%),#1e1b4b;color:#f5f3ff!important}
+.nx51c-np[data-np=np_galaxy]::before{background:radial-gradient(1px 1px at 30% 60%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 75%,#fde68a,transparent)}
+.nx51c-np[data-np=np_leather]{background:repeating-linear-gradient(45deg,#3f1d0e 0 3px,#4a2412 3px 6px);border:1.5px solid #d4af37;box-shadow:inset 0 0 0 1px #f5d06199;color:#fde68a!important}
+.nx51c-np[data-np=np_matrix]{background:#052e16cc;color:#4ade80!important;font-family:ui-monospace,Menlo,monospace;text-shadow:0 0 5px #22c55e}
+.nx51c-np[data-np=np_matrix]::before{background:repeating-linear-gradient(90deg,transparent 0 6px,#22c55e2a 6px 7px);animation:nx51c-mx 1.2s linear infinite}
+@keyframes nx51c-mx{to{background-position:14px 0}}
+.nx51c-np[data-np=np_prism]{background:linear-gradient(120deg,#f87171,#fbbf24,#4ade80,#60a5fa,#c084fc,#f87171);background-size:300% 100%;animation:nx51c-prism 6s linear infinite;color:#0f172a!important;text-shadow:0 0 4px #fff9}
+@keyframes nx51c-prism{to{background-position:300% 0}}
+.nx51c-np[data-np=np_magma]{background:repeating-linear-gradient(115deg,#1c1917 0 10px,#292524 10px 14px);color:#fed7aa!important;text-shadow:0 0 5px #f97316}
+.nx51c-np[data-np=np_magma]::before{background:linear-gradient(100deg,transparent 40%,#f97316 49%,#fde047 50%,#f97316 51%,transparent 60%);background-size:250% 100%;animation:nx51c-lava 3.2s ease-in-out infinite alternate}
+@keyframes nx51c-lava{from{background-position:100% 0}to{background-position:0 0}}
+.nx51c-np[data-np=np_frost]{background:linear-gradient(135deg,#bae6fd99,#38bdf866 60%,#0c4a6e99);border:1px solid #e0f2fe;box-shadow:inset 0 0 8px #e0f2fe;color:#082f49!important}
+.nx51c-np[data-np=np_frost]::before{background:radial-gradient(circle at 0 0,#fff 0 12%,transparent 35%),radial-gradient(circle at 100% 100%,#fff 0 12%,transparent 35%)}
+.nx51c-np[data-np=np_sakura]{background:radial-gradient(#f9a8d4 1.5px,transparent 2px) 0 0/12px 12px,linear-gradient(#fffbeb,#fdf2f8);color:#9d174d!important}
+.nx51c-np[data-np=np_carbon]{background:repeating-linear-gradient(45deg,#111 0 3px,#1c1c1c 3px 6px),#111;border-bottom:1px solid #fff;color:#f5f5f5!important}
+
+/* ---------- 3. PFP effects (slot pfx): an overlay on the avatar + a light filter on its picture ---------- */
+.nx51c-fx{position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:2}
+.av[data-fx=pfx_anime] img{filter:saturate(1.35) contrast(1.06) brightness(1.06)}
+.av[data-fx=pfx_noir] img{filter:grayscale(1) contrast(1.3)}
+.av[data-fx=pfx_pastel] img{filter:blur(.5px) brightness(1.06) saturate(.9)}
+.av[data-fx=pfx_polaroid] img{filter:sepia(.25) contrast(1.05)}
+.av[data-fx=pfx_ocean] img{filter:hue-rotate(-12deg) saturate(1.1) brightness(.95)}
+.av[data-fx=pfx_matrix] img{filter:sepia(1) hue-rotate(60deg) saturate(3) contrast(1.1)}
+.nx51c-fx[data-fx=pfx_vhs]{background:repeating-linear-gradient(0deg,#0000 0 2px,#0000004d 2px 3px);box-shadow:inset 2px 0 #ff000055,inset -2px 0 #00ffff55;animation:nx51c-trk .5s steps(3) infinite}
+.nx51c-fx[data-fx=pfx_anime]{background:radial-gradient(circle at 30% 20%,#ffffff66,transparent 45%);box-shadow:inset 0 -6px 10px #7c3aed33}
+.nx51c-fx[data-fx=pfx_noir]{background:radial-gradient(circle,transparent 45%,#000000aa 100%)}
+.nx51c-fx[data-fx=pfx_sunbeam]{background:radial-gradient(circle at 10% 10%,#fff 0 3px,#fef08a88 6px,transparent 24%),radial-gradient(circle at 0 0,#fde68a88,transparent 60%),#f59e0b22;mix-blend-mode:screen;animation:nx51c-flare 3s ease-in-out infinite}
+@keyframes nx51c-flare{50%{opacity:.6}}
+.nx51c-fx[data-fx=pfx_neon]{background:linear-gradient(135deg,#f472b666,transparent 45%,#22d3ee66);mix-blend-mode:screen;box-shadow:inset 0 0 0 1px #f0abfc77}
+.nx51c-fx[data-fx=pfx_matrix]{background:repeating-linear-gradient(0deg,#0000 0 2px,#4ade8044 2px 3px),#16a34a22;animation:nx51c-trk .6s steps(3) infinite}
+@keyframes nx51c-trk{to{background-position:0 3px}}
+.nx51c-fx[data-fx=pfx_polaroid]{background:radial-gradient(circle,transparent 55%,#00000066 100%),radial-gradient(circle,#fbbf2433,transparent 80%),repeating-radial-gradient(#0000 0 1px,#0000000d 1px 2px)}
+.nx51c-fx[data-fx=pfx_ocean]{background:linear-gradient(#0e7490aa,#1e3a8acc);mix-blend-mode:multiply}
+.nx51c-fx[data-fx=pfx_ocean]::before{content:""}
+.nx51c-fx[data-fx=pfx_vampire]{background:linear-gradient(#7f1d1dcc,#450a0a88);mix-blend-mode:multiply}
+.nx51c-fx[data-fx=pfx_pastel]{background:radial-gradient(circle,#f9a8d455 0,#c4b5fd44 60%,transparent 80%);mix-blend-mode:screen}
+
+/* ---------- 4. Profile frames (slot pframe): a decorative border round the profile card ---------- */
+.nx51c-pf{position:relative}
+.nx51c-pf::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:30}
+.nx51c-pf-pf_scroll::after{border:7px solid transparent;border-image:linear-gradient(135deg,#fde68a,#b45309 30%,#fef3c7 50%,#b45309 70%,#fde68a) 1;box-shadow:inset 0 0 0 2px #7c2d12aa}
+.nx51c-pf-pf_grid::after{box-shadow:inset 0 0 0 2px #a855f7,inset 0 0 18px #6366f1aa,0 0 14px #6366f1aa;animation:nx51c-glow 2.4s ease-in-out infinite}
+.nx51c-pf-pf_grid::before{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;pointer-events:none;z-index:29;background:repeating-linear-gradient(0deg,transparent 0 9px,#a855f755 9px 10px),repeating-linear-gradient(90deg,transparent 0 22px,#a855f755 22px 23px);-webkit-mask:linear-gradient(transparent,#000);mask:linear-gradient(transparent,#000)}
+@keyframes nx51c-glow{50%{box-shadow:inset 0 0 0 2px #c084fc,inset 0 0 26px #818cf8cc,0 0 22px #818cf8cc}}
+.nx51c-pf-pf_vines::after{border:6px double #3f6212;box-shadow:inset 0 0 0 3px #16a34a55,inset 0 0 14px #84cc1644}
+.nx51c-pf-pf_vines::before{content:"";position:absolute;inset:6px;pointer-events:none;z-index:29;background:radial-gradient(circle at 12% 18%,#fde047 0 2px,transparent 4px),radial-gradient(circle at 88% 30%,#fde047 0 2px,transparent 4px),radial-gradient(circle at 20% 82%,#fef08a 0 2px,transparent 4px),radial-gradient(circle at 78% 88%,#fef08a 0 2px,transparent 4px);animation:nx51c-fly 2.8s ease-in-out infinite alternate}
+@keyframes nx51c-fly{from{opacity:.35}to{opacity:1}}
+.nx51c-pf-pf_glass::after{border:6px solid #ffffff2e;box-shadow:inset 0 0 0 1px #ffffff66,inset 0 10px 20px #ffffff1f}
+.nx51c-pf-pf_cosmic::after{border:8px solid transparent;border-image:radial-gradient(circle,#a855f7 0,#1e1b4b 40%,#ec4899 70%,#1e1b4b) 1}
+.nx51c-pf-pf_hazard::after{border:8px solid transparent;border-image:repeating-linear-gradient(-45deg,#facc15 0 10px,#111 10px 20px) 8}
+.nx51c-pf-pf_gothic::after{border:7px solid #1f2937;box-shadow:inset 0 0 0 1px #6b7280,inset 0 0 0 3px #111827}
+.nx51c-pf-pf_arcade::after{box-shadow:0 0 0 2px #ff4fd8,0 0 12px #ff4fd8,inset 0 0 0 2px #22d3ee,inset 0 0 12px #22d3ee;animation:nx51c-flick 2.4s steps(1) infinite}
+@keyframes nx51c-flick{0%,100%{opacity:1}50%{opacity:.6}52%{opacity:1}62%{opacity:.8}}
+.nx51c-pf-pf_maple::after{border:6px solid #b45309;box-shadow:inset 0 0 0 2px #fb923c}
+.nx51c-pf-pf_maple::before{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;pointer-events:none;z-index:29;background:radial-gradient(circle at 10% 60%,#ea580c 0 6px,transparent 7px),radial-gradient(circle at 30% 40%,#dc2626 0 5px,transparent 6px),radial-gradient(circle at 55% 70%,#facc15 0 6px,transparent 7px),radial-gradient(circle at 80% 45%,#f97316 0 6px,transparent 7px),radial-gradient(circle at 93% 75%,#b91c1c 0 5px,transparent 6px)}
+.nx51c-pf-pf_moon::after{border:6px solid #1e3a8a;box-shadow:inset 0 0 0 2px #93c5fd66}
+.nx51c-pf-pf_moon::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:29;background:radial-gradient(circle at 12% 12%,#e2e8f0 0 4px,transparent 5px),radial-gradient(circle at 88% 10%,#cbd5e1 0 3px,transparent 4px),radial-gradient(circle at 80% 26%,#f8fafc 0 1.5px,transparent 2.5px),radial-gradient(circle at 22% 24%,#f8fafc 0 1.5px,transparent 2.5px)}
+/* a tap target stays a tap target: every decoration above is pointer-events:none */

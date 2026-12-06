@@ -1,0 +1,41 @@
+/* Nexus v50 - UI animation & detail layer (namespaced nx50*). CSS + nx50anim.js only; no layout change.
+   Rollback: publish the v49.1 copy kept in rollback_v49_site1. */
+:root{--anim-spring:cubic-bezier(0.34,1.56,0.64,1);--anim-smooth:cubic-bezier(0.16,1,0.3,1);--anim-bounce:cubic-bezier(0.68,-0.6,0.32,1.6)}
+
+/* 1. Press micro-interactions (buttons, icon buttons, menu items, chips) */
+.btn,.iconbtn,.mitem,.nxui-b,.nxbc-chip,.nx40sr button{transition:transform .2s var(--anim-spring),filter .2s ease,background-color .2s ease,box-shadow .2s ease}
+.btn:active:not(:disabled),.iconbtn:active,.mitem:active,.nxui-b:active,.nxbc-chip:active,.nx40sr button:active{transform:scale(.94) translateY(1px);filter:brightness(.9)}
+.btn:hover:not(:disabled),.iconbtn:hover{filter:brightness(1.08)}
+
+/* 2. Sheet slide-up (bottom sheets inside a veil). 'body' prefix: the runtime style of nx0 is appended after this file, so the extra specificity keeps this rule the one that wins.  "backwards" fill: no permanent transform left on the sheet. */
+@keyframes nx50SheetUp{0%{transform:translateY(60px) scale(.96);opacity:0}60%{transform:translateY(-4px) scale(1.002);opacity:1}100%{transform:translateY(0) scale(1);opacity:1}}
+body .veil>.sheet{animation:nx50SheetUp .38s var(--anim-spring) backwards;transform-origin:bottom center}
+
+/* 3. Veil fade (opacity only: animating backdrop blur on a full-screen layer is heavy on low-end phones) */
+@keyframes nx50Fade{from{opacity:0}to{opacity:1}}
+body .nxui-veil,body .veil{animation:nx50Fade .25s var(--anim-smooth) backwards}
+
+/* 4. Sheen on primary buttons: a light band drawn on a pseudo-element, so the button's own gradient background is never touched */
+@keyframes nx50Sheen{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.btn:not(.sec):not(.red):not(.ghost),.nxui-ok,.nx40bd.bd_legend{position:relative}
+.btn:not(.sec):not(.red):not(.ghost)::after,.nxui-ok::after,.nx40bd.bd_legend::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.18) 50%,transparent 60%);background-size:200% 100%;animation:nx50Sheen 6s ease infinite}
+
+/* 5. Live pulse on the two LIVE badges (small, the only always-on pulse) */
+@keyframes nx50Pulse{0%{box-shadow:0 0 0 0 rgba(139,92,246,.4)}70%{box-shadow:0 0 0 10px rgba(139,92,246,0)}100%{box-shadow:0 0 0 0 rgba(139,92,246,0)}}
+.nx-badge-live,.nx40stg-live{animation:nx50Pulse 2s infinite}
+
+/* 6. Message pop-in: only messages nx50anim.js marks as NEW (never history on re-render or scroll) */
+@keyframes nx50MsgPop{from{opacity:0;transform:translateY(12px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+.msg.nx50-new{animation:nx50MsgPop .28s var(--anim-spring) backwards;transform-origin:bottom left}
+.msg.nx50-new.mine{transform-origin:bottom right}
+
+/* 7. Skeleton shimmer (for any .nx-skeleton block) */
+@keyframes nx50Shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.nx-skeleton{background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.1) 37%,rgba(255,255,255,.04) 63%);background-size:400% 100%;animation:nx50Shimmer 1.4s ease infinite;border-radius:12px}
+
+/* Quality guard: people who asked the phone for less motion get none of the above (presses still respond, instantly) */
+@media (prefers-reduced-motion:reduce){
+  .veil>.sheet,.nxui-veil,.veil,.msg.nx50-new,.nx-badge-live,.nx40stg-live,.nx-skeleton,
+  .btn:not(.sec):not(.red):not(.ghost)::after,.nxui-ok::after,.nx40bd.bd_legend::after{animation:none!important}
+  .btn,.iconbtn,.mitem,.nxui-b,.nxbc-chip,.nx40sr button{transition:none!important}
+}

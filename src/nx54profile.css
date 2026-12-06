@@ -1,0 +1,8 @@
+/* Nexus v54 - profile tab: the Quests / Shop / Boost / Settings bar sits in its own strip under the scroll area,
+   above the frame and effect layers, so no frame leaf, confetti or glow can sit on top of it or its buttons.
+   Namespaced nx54. Only styles; no script or data change. Rollback: publish rollback_v53_site. */
+.tab > .pbar{position:relative;z-index:40;flex:none;align-self:center;margin:8px auto 10px;background:#17161f;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 8px 20px rgba(0,0,0,.55)}
+/* the maple frame's leaf dots sat on the bar's corners; on your own profile tab the frame keeps its orange border and the leaves are off (other people's profile pages still show them) */
+.tab.nx51c-pf-pf_maple::before{display:none}
+/* scroll area keeps a little air above the bar when the content is long */
+.tab > .pscroll{padding-bottom:18px!important}
