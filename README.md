@@ -1,5 +1,7 @@
 # Nexus — Independent Source Repository
 
+**Live Deployment:** Auto-deployed to GitHub Pages (`https://dastumpa1917-crypto.github.io/nexus-app/`) via [deploy.yml](.github/workflows/deploy.yml) on every push to `main`.
+
 Full standalone codebase for **Nexus** (Obsidian Prism UI + Supabase adapter + modular config & ad slots), ready to edit freely in **Google Antigravity** with zero lock-in.
 
 ---
