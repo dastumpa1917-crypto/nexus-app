@@ -175,28 +175,4 @@ async function mcwSend(e) {
   if (btn) btn.disabled = false;
 }
 function mcwVisBtn() { const b = document.getElementById('mcwvis'); if (b) { b.textContent = mcwS.vis === 'public' ? '🌍' : '👥'; b.title = mcwS.vis === 'public' ? 'Everyone can see' : 'Friends only'; } }
-(function () {
-  if (typeof renderMediaTab !== 'function') return; const prev = renderMediaTab;
-  renderMediaTab = function (m) {
-    if (typeof isSusp === 'function' && isSusp()) return prev.apply(this, arguments);
-    S.media.grid = false;
-    m.innerHTML = `<div class="tab mcw-tab"><div class="phead"><span class="grow brandtxt">Media Chat</span></div>
-      <div class="scroll mcw-list" id="mcwfeed">${typeof SKEL === 'string' ? SKEL : ''}</div>
-      <div id="mcwcomp" class="mcw-comp"><div class="mcw-rbar" id="mcwrbar" hidden></div>
-      <form class="composer" id="mcwform"><button type="button" class="cbtn plus" id="mcwplus" aria-label="Post photos">${IC.plus}</button>
-      <div class="box"><textarea id="mcwt" rows="1" maxlength="1000" placeholder="Message Media Chat…" aria-label="Message"></textarea><button type="button" class="mcw-vis" id="mcwvis" aria-label="Who can see"></button></div>
-      <button class="cbtn send" id="mcwsend" aria-label="Send">${IC.send}</button></form></div></div>`;
-    mcwVisBtn();
-    document.getElementById('mcwplus').onclick = () => (typeof mcNewPost === 'function' ? mcNewPost() : newPostSheet());
-    document.getElementById('mcwform').onsubmit = mcwSend;
-    document.getElementById('mcwvis').onclick = () => { mcwS.vis = mcwS.vis === 'public' ? 'friends' : 'public'; localStorage.setItem('mcw_vis', mcwS.vis); mcwVisBtn(); toast(mcwS.vis === 'public' ? '🌍 Your messages: everyone can see' : '👥 Your messages: friends only'); };
-    const t = document.getElementById('mcwt');
-    t.oninput = () => { t.style.height = ''; t.style.height = Math.min(120, t.scrollHeight) + 'px'; mcwCompH(); };
-    t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); mcwSend(); } };
-    const f = document.getElementById('mcwfeed'); f.addEventListener('scroll', () => { if (f.scrollTop < 40) mcwOlder(); const nb = document.getElementById('mcwnew'); if (nb && f.scrollHeight - f.scrollTop - f.clientHeight < 60) nb.remove(); }, { passive: true });
-    if (mcwS.reply) mcwSetReply(mcwS.reply);
-    setTimeout(mcwCompH, 0);
-    if (S.media.posts && S.media.posts === mcwS.list && mcwS.list.length) { mcwDraw(); mcwLoad(true); } else mcwLoad(false);
-  };
-})();
-setInterval(() => { if (S.me && S.tab === 'media' && document.visibilityState === 'visible' && document.getElementById('mcwfeed') && !document.querySelector('.veil')) mcwLoad(true); }, 6000);
+/* renderMediaTab is handled by app.js (Obsidian Prism Instagram Reels + Media Feed) */

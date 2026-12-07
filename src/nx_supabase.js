@@ -182,6 +182,84 @@
     return { isYouTube: false, media: s, embedUrl: '', thumb: '' };
   }
 
+  /* ---------- Instagram Reel URL parser & public.media_reels helpers ---------- */
+  function parseReelUrl(rawUrl) {
+    const clean = String(rawUrl || '').trim().split('#')[0].split('?')[0];
+    if (!clean) return null;
+    const m = clean.match(/(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/(reel|reels|p)\/([A-Za-z0-9_-]{4,64})\/?/i);
+    if (!m) return null;
+    const code = m[2];
+    const segment = m[1].toLowerCase() === 'p' ? 'p' : 'reel';
+    return {
+      code,
+      segment,
+      originalUrl: 'https://www.instagram.com/' + segment + '/' + code + '/',
+      embedUrl: 'https://www.instagram.com/reel/' + code + '/embed/captioned/'
+    };
+  }
+
+  function mapReel(row, fallbackUser) {
+    const profRaw = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    const prof = profRaw ? mapProf(Object.assign({ id: row.user_id }, profRaw)) : (profByUuid.get(row.user_id) || fallbackUser || { id: 0, _uuid: row.user_id, username: 'user', display_name: 'Nexus User', avatar: 'p:1', role: 'user', verified: false });
+    const parsed = parseReelUrl(row.original_url || ('https://www.instagram.com/reel/' + row.reel_code + '/'));
+    const code = row.reel_code || (parsed ? parsed.code : '');
+    const originalUrl = (row.original_url || '').split('?')[0] || ('https://www.instagram.com/reel/' + code + '/');
+    return {
+      id: row.id,
+      user_uuid: row.user_id,
+      reel_code: code,
+      original_url: originalUrl,
+      embed_url: 'https://www.instagram.com/reel/' + encodeURIComponent(code) + '/embed/captioned/',
+      caption: row.caption || '',
+      created_at: row.created_at ? Date.parse(row.created_at) : Date.now(),
+      user: prof
+    };
+  }
+
+  async function listReels() {
+    if (!sb) throw new Error('Supabase client unavailable');
+    await ensureMe();
+    const { data, error } = await sb
+      .from('media_reels')
+      .select('id,user_id,reel_code,original_url,caption,created_at,profiles(id,numeric_id,username,display_name,avatar,role,verified)')
+      .order('created_at', { ascending: false })
+      .limit(40);
+    if (error) throw new Error(error.message);
+    const missing = (data || []).filter(r => !r.profiles && !profByUuid.has(r.user_id)).map(r => r.user_id);
+    if (missing.length) await fetchProfilesByUuids(missing);
+    return (data || []).map(r => mapReel(r));
+  }
+
+  async function createReel(rawUrl, caption) {
+    const me = await ensureMe();
+    if (!me || !meRow) throw new Error('Please log in');
+    const parsed = parseReelUrl(rawUrl);
+    if (!parsed) throw new Error('Paste a valid Instagram Reel link (instagram.com/reel/... or /p/...)');
+    const cap = String(caption || '').trim().slice(0, 500);
+    const { data, error } = await sb
+      .from('media_reels')
+      .insert({
+        user_id: meRow.id,
+        reel_code: parsed.code,
+        original_url: parsed.originalUrl,
+        caption: cap
+      })
+      .select('id,user_id,reel_code,original_url,caption,created_at')
+      .single();
+    if (error) throw new Error(error.message);
+    return mapReel(data, me);
+  }
+
+  async function deleteReel(id) {
+    const me = await ensureMe();
+    if (!me || !meRow) throw new Error('Please log in');
+    let q = sb.from('media_reels').delete().eq('id', id);
+    if (meRow.role !== 'owner') q = q.eq('user_id', meRow.id);
+    const { error } = await q;
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  }
+
   async function myFriendUuids() {
     if (!meRow) return [];
     const { data } = await sb.from('friendships').select('user_a,user_b').or(`user_a.eq.${meRow.id},user_b.eq.${meRow.id}`);
@@ -1096,6 +1174,12 @@
           onEvent('del', { id: Number(old.id), conv_id: Number(old.conv_id || old.channel_id) });
         }
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'media_reels' }, () => {
+        if (typeof S !== 'undefined') {
+          S.media && (S.media.reels = null);
+          if (S.tab === 'media' && typeof renderMediaTab === 'function') renderMediaTab(document.getElementById('main'));
+        }
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'media_posts' }, () => {
         if (typeof S !== 'undefined') {
           S.media && (S.media.posts = null);
@@ -1139,10 +1223,15 @@
     ensureMe,
     compressWebP,
     parseVideoUrl,
+    parseReelUrl,
+    listReels,
+    createReel,
+    deleteReel,
     request,
     startRealtime,
     stopRealtime
   };
   window.nxCompressWebP = compressWebP;
   window.nxParseVideoUrl = parseVideoUrl;
+  window.nxParseReelUrl = parseReelUrl;
 })();

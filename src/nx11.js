@@ -39,26 +39,8 @@
 `;
   document.head.appendChild(s);
 })();
-const MC_LABEL = 'Media Chat';
+const MC_LABEL = 'Media';
 const MC_BGS = ['p', 'o', 'b', 'g', 'd'];
-/* nav label + header title */
-function mcLabels() {
-  document.querySelectorAll('nav [data-tab=media] span, [data-tab=media] > span').forEach(s => { if (s.textContent === 'Media') s.textContent = MC_LABEL; });
-}
-new MutationObserver(() => mcLabels()).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
-(function () {
-  if (typeof renderMediaTab !== 'function') return; const o = renderMediaTab;
-  renderMediaTab = function (m) {
-    const r = o.apply(this, arguments);
-    try {
-      const g = m.querySelector('.phead .grow'); if (g && /Media/.test(g.textContent)) g.textContent = MC_LABEL;
-      const ph = m.querySelector('.phead');
-      if (ph && !ph.querySelector('#mctxt')) { const b = document.createElement('button'); b.className = 'iconbtn'; b.id = 'mctxt'; b.setAttribute('aria-label', 'Text post'); b.title = 'Text post'; b.innerHTML = '<span style="font-weight:900;font-size:16px;font-family:Space Grotesk,sans-serif">Aa</span>'; b.onclick = mcTextPost; ph.appendChild(b); }
-      const np = m.querySelector('#newpost'); if (np) np.onclick = mcNewPost;
-    } catch (e) {}
-    return r;
-  };
-})();
 /* ---------- post cards: text card + multi-photo carousel ---------- */
 (function () {
   if (typeof postCard !== 'function') return; const o = postCard;

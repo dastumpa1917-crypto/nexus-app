@@ -1267,18 +1267,123 @@ async function renderDiscoverTab(m) {
   });
 }
 
-/* ---------- MEDIA FEED (Facebook-style) ---------- */
+/* ---------- MEDIA FEED (Instagram Reels + Photo Posts) ---------- */
 async function renderMediaTab(m) {
   if (isSusp()) { m.innerHTML = suspLockHtml('Media'); return; }
-  m.innerHTML = `<div class="tab" style="position:relative"><div class="phead"><span class="grow brandtxt">Media Feed</span><button class="iconbtn" id="mgrid" aria-label="Grid view">${S.media.grid ? IC.list : IC.grid}</button></div>
-    <div class="scroll" id="feed">${S.media.posts ? '' : SKEL}</div>
-    <button class="fab" id="newpost" aria-label="New post">${IC.plus}</button></div>`;
+  if (!S.media) S.media = {};
+  m.innerHTML = `<div class="tab" style="position:relative">
+    <div class="phead"><span class="grow brandtxt">Media Reels</span><button class="iconbtn" id="mgrid" aria-label="Grid view" title="Toggle photo grid">${S.media.grid ? IC.list : IC.grid}</button></div>
+    <div class="scroll" id="feed">
+      <section class="reel-addbar" id="reelAddBar">
+        <button type="button" class="reel-add-toggle" id="reelToggle" aria-expanded="true">
+          <span class="reel-plus">+</span>
+          <span class="grow">Add Instagram Reel</span>
+          <span class="reel-chev" id="reelChev">▾</span>
+        </button>
+        <form class="reel-form" id="reelForm" novalidate>
+          <input class="in" id="reelUrl" type="url" inputmode="url" placeholder="Paste Instagram Reel link (instagram.com/reel/...)" autocomplete="off" required>
+          <div class="reel-form-row">
+            <input class="in" id="reelCap" maxlength="500" placeholder="Optional caption…">
+            <button class="btn reel-post-btn" id="reelSubmit" type="submit">Post</button>
+          </div>
+          <div class="err" id="reelErr" role="alert"></div>
+        </form>
+      </section>
+      <div id="reelsFeed">${S.media.reels ? '' : SKEL}</div>
+      <div id="postsFeed"></div>
+    </div>
+    <button class="fab" id="newpost" aria-label="New photo post">${IC.plus}</button>
+  </div>`;
+
   $('#newpost').onclick = newPostSheet;
-  $('#mgrid').onclick = () => { S.media.grid = !S.media.grid; renderMediaTab(m); };
-  if (S.media.posts) drawFeed();
-  try { S.media.posts = (await api('/feed?kind=mix&scope=all')).posts; } catch (x) { const f = $('#feed'); if (f) f.innerHTML = `<div class="empty">${esc(x.message)}</div>`; return; }
+  $('#mgrid').onclick = () => { S.media.grid = !S.media.grid; drawFeed(); $('#mgrid').innerHTML = S.media.grid ? IC.list : IC.grid; };
+
+  const tog = $('#reelToggle');
+  const frm = $('#reelForm');
+  const chev = $('#reelChev');
+  if (tog && frm) {
+    tog.onclick = () => {
+      const hidden = frm.classList.toggle('collapsed');
+      tog.setAttribute('aria-expanded', String(!hidden));
+      if (chev) chev.textContent = hidden ? '▸' : '▾';
+      if (!hidden) $('#reelUrl')?.focus();
+    };
+  }
+
+  if (frm) {
+    frm.onsubmit = async e => {
+      e.preventDefault();
+      const errEl = $('#reelErr');
+      const urlIn = $('#reelUrl');
+      const capIn = $('#reelCap');
+      const btn = $('#reelSubmit');
+      if (errEl) errEl.textContent = '';
+      const raw = (urlIn?.value || '').trim();
+      const parsed = window.NXSB?.parseReelUrl ? window.NXSB.parseReelUrl(raw) : null;
+      if (!parsed) {
+        if (errEl) errEl.textContent = 'Paste a valid Instagram link (instagram.com/reel/... or instagram.com/p/...)';
+        urlIn?.focus();
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Posting…'; }
+      try {
+        const created = await window.NXSB.createReel(raw, capIn?.value || '');
+        if (!Array.isArray(S.media.reels)) S.media.reels = [];
+        S.media.reels.unshift(created);
+        if (urlIn) urlIn.value = '';
+        if (capIn) capIn.value = '';
+        toast('Reel shared! 🎬');
+        drawFeed(true);
+      } catch (x) {
+        if (errEl) errEl.textContent = x.message || 'Could not post Reel';
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Post'; }
+      }
+    };
+  }
+
+  if (S.media.reels || S.media.posts) drawFeed();
+  const [reelsRes, postsRes] = await Promise.allSettled([
+    window.NXSB?.listReels ? window.NXSB.listReels() : Promise.resolve([]),
+    api('/feed?kind=mix&scope=all')
+  ]);
+  if (reelsRes.status === 'fulfilled') S.media.reels = reelsRes.value || [];
+  else if (!S.media.reels) {
+    const rf = $('#reelsFeed');
+    if (rf) rf.innerHTML = `<div class="empty">${esc(reelsRes.reason?.message || 'Could not load Reels')}</div>`;
+  }
+  if (postsRes.status === 'fulfilled') S.media.posts = postsRes.value?.posts || [];
+  else if (!S.media.posts) S.media.posts = [];
   drawFeed();
 }
+
+function reelCard(r) {
+  const mineOrOwner = Boolean(S.me && (S.me.role === 'owner' || (r.user_uuid && S.me._uuid && r.user_uuid === S.me._uuid) || (r.user?.id && r.user.id === S.me.id)));
+  const u = r.user || { id: 0, display_name: 'Nexus User', username: 'user', avatar: 'p:1' };
+  const extUrl = r.original_url || ('https://www.instagram.com/reel/' + encodeURIComponent(r.reel_code) + '/');
+  const embedUrl = r.embed_url || ('https://www.instagram.com/reel/' + encodeURIComponent(r.reel_code) + '/embed/captioned/');
+  return `<article class="reel-card" data-rid="${esc(String(r.id))}">
+    <header class="reel-head">
+      <div class="reel-author" data-ruser="${u.id || 0}">
+        ${avatar({ ...u, status: 'offline' }, 40, false)}
+        <div class="reel-meta">
+          <b>${esc(u.display_name)}${rb(u)}</b>
+          <small>@${esc(u.username || 'user')} · ${fbDate(r.created_at)}</small>
+        </div>
+      </div>
+      ${mineOrOwner ? `<button type="button" class="iconbtn sm reel-del" data-rdel="${esc(String(r.id))}" aria-label="Delete reel" title="Delete reel">${IC.trash}</button>` : ''}
+    </header>
+    ${r.caption ? `<div class="reel-cap">${linkify(r.caption)}</div>` : ''}
+    <div class="reel-frame">
+      <iframe src="${esc(embedUrl)}" title="Instagram Reel ${esc(r.reel_code)}" loading="lazy" allowtransparency="true" allowfullscreen frameborder="0" scrolling="no" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>
+    </div>
+    <footer class="reel-foot">
+      <span class="reel-hint">Private or blocked embed?</span>
+      <a class="reel-open-btn" href="${esc(extUrl)}" target="_blank" rel="noopener noreferrer">Open on Instagram ↗</a>
+    </footer>
+  </article>`;
+}
+
 function postCard(p) {
   return `<article class="fbpost" data-pid="${p.id}">
     <div class="post-head">${avatar({ ...p.user, status: 'offline' }, 42, false)}<span class="t"><b>${esc(p.user.display_name)}${rb(p.user)}</b><small>${fbDate(p.created_at)} ${p.visibility === 'public' ? '· 🌍' : '· 👥'}</small></span><button class="iconbtn sm" data-pmenu="${p.id}" aria-label="Post menu">${IC.dots}</button></div>
@@ -1286,16 +1391,56 @@ function postCard(p) {
     <div class="post-img" data-dbl="${p.id}">${p.kind === 'reel' ? `<video src="${esc(p.media)}" ${p.thumb ? `poster="${esc(p.thumb)}"` : ''} controls playsinline preload="metadata" style="width:100%;max-height:70vh;background:#000"></video>` : `<img src="${esc(p.media)}" alt="${esc(p.caption || 'photo post')}" loading="lazy">`}<span class="bigheart">❤️</span></div>
     <div class="fb-actions"><button data-like="${p.id}" class="${p.liked ? 'liked' : ''}" aria-label="Like">${p.liked ? IC.heartF : IC.heart}<span>${fmtNum(p.likes)}</span></button><button data-cm="${p.id}" aria-label="Comments">${IC.comment}<span>${fmtNum(p.comments)}</span></button><button data-shr="${p.id}" aria-label="Send to friend">${IC.share}<span>Send</span></button><button data-dl="${esc(p.media)}" aria-label="Download">${DLI}<span>Save</span></button></div></article>`;
 }
-function drawFeed() {
-  const f = $('#feed'); if (!f || !S.media.posts) return;
-  if (!S.media.posts.length) { f.innerHTML = `<div class="empty"><div class="big">📸</div>No posts yet.<br>Tap + to share the first photo!</div>`; return; }
-  if (S.media.grid) {
-    f.innerHTML = `<div class="pgrid">${S.media.posts.map(p => `<button data-ph="${p.id}" aria-label="Open post"><img src="${esc(p.kind === 'reel' ? (p.thumb || '') : p.media)}" alt="" loading="lazy"><span class="pglike">❤️ ${fmtNum(p.likes)}</span></button>`).join('')}</div>`;
-    f.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => openPostSheet(S.media.posts.find(p => p.id === +b.dataset.ph)));
-    return;
+
+function drawFeed(forceReels) {
+  const rf = $('#reelsFeed');
+  const pf = $('#postsFeed');
+  const reels = Array.isArray(S.media.reels) ? S.media.reels : null;
+  const posts = Array.isArray(S.media.posts) ? S.media.posts : [];
+
+  if (rf && reels !== null) {
+    const sig = reels.map(r => String(r.id)).join(',');
+    if (forceReels || rf.dataset.sig !== sig) {
+      rf.dataset.sig = sig;
+      if (!reels.length && !posts.length) {
+        rf.innerHTML = `<div class="empty reel-empty"><div class="big">🎬</div>No Reels yet.<br>Paste any Instagram Reel link above to watch it right here!</div>`;
+      } else if (!reels.length) {
+        rf.innerHTML = `<div class="reel-empty-mini">🎬 Paste an Instagram Reel link above to share one!</div>`;
+      } else {
+        rf.innerHTML = reels.map(reelCard).join('');
+        rf.querySelectorAll('[data-rdel]').forEach(b => {
+          b.onclick = async () => {
+            if (!(await NXUI.confirm('Delete this Reel?'))) return;
+            b.disabled = true;
+            try {
+              await window.NXSB.deleteReel(b.dataset.rdel);
+              S.media.reels = (S.media.reels || []).filter(x => String(x.id) !== String(b.dataset.rdel));
+              toast('Reel deleted');
+              drawFeed(true);
+            } catch (x) {
+              toast(x.message || 'Could not delete Reel');
+              b.disabled = false;
+            }
+          };
+        });
+        rf.querySelectorAll('[data-ruser]').forEach(el => {
+          el.onclick = () => { const uid = +el.dataset.ruser; if (uid) profileSheet(uid); };
+        });
+      }
+    }
   }
-  f.innerHTML = S.media.posts.map(postCard).join('') + '<div style="height:80px"></div>';
-  bindPostActions(f, S.media.posts, drawFeed);
+
+  if (pf) {
+    if (!posts.length) {
+      pf.innerHTML = '<div style="height:80px"></div>';
+    } else if (S.media.grid) {
+      pf.innerHTML = `<div class="pgrid">${posts.map(p => `<button data-ph="${p.id}" aria-label="Open post"><img src="${esc(p.kind === 'reel' ? (p.thumb || '') : p.media)}" alt="" loading="lazy"><span class="pglike">❤️ ${fmtNum(p.likes)}</span></button>`).join('')}</div><div style="height:80px"></div>`;
+      pf.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => openPostSheet(posts.find(p => p.id === +b.dataset.ph)));
+    } else {
+      pf.innerHTML = posts.map(postCard).join('') + '<div style="height:80px"></div>';
+      bindPostActions(pf, posts, () => drawFeed());
+    }
+  }
 }
 function bindPostActions(root, list, redraw) {
   const find = id => list.find(p => p.id === id);
