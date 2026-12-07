@@ -71,28 +71,37 @@
     return data ? mapProf(data) : null;
   }
 
-  async function ensureMe() {
+  async function ensureMe(sessionArg) {
     if (!sb) throw new Error('Supabase client failed to load');
-    const { data: { session } } = await sb.auth.getSession();
+    const session = sessionArg && sessionArg.user ? sessionArg : (await sb.auth.getSession()).data?.session;
     if (!session || !session.user) { meRow = null; return null; }
     const u = session.user;
     let { data, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
-    if (!data && !error) {
+    if (!data) {
       const meta = u.user_metadata || {};
-      const base = String(meta.username || (u.email || 'user').split('@')[0] || 'user').toLowerCase().replace(/[^a-z0-9_.]/g, '_').slice(0, 16) || 'user';
-      const un = base + '_' + u.id.slice(0, 4);
+      const rawName = meta.username || meta.preferred_username || (u.email || '').split('@')[0] || meta.full_name || meta.name || 'user';
+      const base = String(rawName).toLowerCase().replace(/[^a-z0-9_.]/g, '_').replace(/_+/g, '_').replace(/^[_.]+|[_.]+$/g, '').slice(0, 16) || 'user';
+      const un = (base.length >= 3 ? base : 'user_' + base) + '_' + u.id.replace(/-/g, '').slice(0, 4);
+      const displayName = String(meta.display_name || meta.full_name || meta.name || (u.email || '').split('@')[0] || base).trim().slice(0, 32) || 'Nexus User';
       const row = {
         id: u.id,
         username: un,
-        display_name: String(meta.display_name || meta.full_name || base).slice(0, 32),
-        avatar: meta.avatar_url || 'p:1',
+        display_name: displayName,
+        avatar: meta.avatar_url || meta.picture || 'p:1',
         age_group: meta.age_group === 'u18' ? 'u18' : '18+',
         friend_code: 'NX-' + u.id.replace(/-/g, '').slice(0, 6).toUpperCase()
       };
-      const ins = await sb.from('profiles').upsert(row, { onConflict: 'id' }).select('*').single();
-      data = ins.data;
+      let ins = await sb.from('profiles').upsert(row, { onConflict: 'id' }).select('*').maybeSingle();
+      if (!ins.data && ins.error) {
+        row.username = 'u_' + u.id.replace(/-/g, '').slice(0, 12);
+        ins = await sb.from('profiles').upsert(row, { onConflict: 'id' }).select('*').maybeSingle();
+      }
+      data = ins.data || (await sb.from('profiles').select('*').eq('id', u.id).maybeSingle()).data;
+      if (data) {
+        await sb.from('notes').upsert({ user_id: u.id, note: '', age_group: data.age_group || '18+' }, { onConflict: 'user_id' }).then(() => {}, () => {});
+      }
     }
-    if (!data) throw new Error('Could not load your profile. Make sure the Supabase SQL schema is applied.');
+    if (!data) throw new Error(error?.message || 'Could not load your profile. Make sure the Supabase SQL schema is applied.');
     meRow = data;
     return mapProf(data);
   }
@@ -1125,7 +1134,18 @@
 
   async function googleSignIn() {
     if (!sb) throw new Error('Supabase client unavailable');
-    const redirectTo = window.location.origin + window.location.pathname;
+    try {
+      const res = await fetch(SUPABASE_URL + '/auth/v1/settings', { cache: 'no-store', headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+      if (res.ok) {
+        const cfg = await res.json();
+        if (!cfg?.external?.google) {
+          throw new Error('Google Sign-In is turned off in Supabase yet. Turn on Authentication -> Providers -> Google in Supabase Dashboard.');
+        }
+      }
+    } catch (e) {
+      if (e && /turned off in Supabase/i.test(e.message)) throw e;
+    }
+    const redirectTo = window.location.href.split('#')[0].split('?')[0];
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     if (error) throw new Error(error.message);
   }

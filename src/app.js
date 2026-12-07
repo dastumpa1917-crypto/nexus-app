@@ -144,14 +144,39 @@ const dayLabel = t => new Date(t).toLocaleDateString([], { weekday: 'long', day:
 const linkify = s => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
 
 /* ---------- boot / auth ---------- */
-async function boot(tries = 0) {
+async function boot(tries = 0, sessionOverride = null) {
+  if (boot._busy) return;
+  boot._busy = true;
   try {
+    const qp = new URLSearchParams(location.search);
+    const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const oauthErr = qp.get('error_description') || hp.get('error_description') || qp.get('error') || hp.get('error');
+    if (oauthErr) {
+      S.banMsg = oauthErr.replace(/\+/g, ' ');
+      try { history.replaceState(null, '', location.pathname); } catch {}
+    }
     if (window.NXSB?.client) {
-      const { data: { session } } = await NXSB.client.auth.getSession();
+      if (!boot._authSub) {
+        boot._authSub = true;
+        NXSB.client.auth.onAuthStateChange((ev, sess) => {
+          if ((ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION' || ev === 'TOKEN_REFRESHED') && sess && !S.me && !S._manualAuth) {
+            if (location.search.includes('code=') || location.hash.includes('access_token=')) {
+              try { history.replaceState(null, '', location.pathname); } catch {}
+            }
+            setTimeout(() => boot(0, sess), 0);
+          } else if (ev === 'SIGNED_OUT' && S.me) {
+            logoutLocal();
+          }
+        });
+      }
+      const session = sessionOverride || (await NXSB.client.auth.getSession()).data?.session;
       if (session) {
+        if (qp.has('code') || location.hash.includes('access_token=')) {
+          try { history.replaceState(null, '', location.pathname); } catch {}
+        }
         S.token = session.access_token;
         localStorage.setItem('nx_token', S.token);
-        const me = await NXSB.ensureMe();
+        const me = await NXSB.ensureMe(session);
         if (me) {
           S.me = me;
           S.discoverFlag = me.discoverable;
@@ -171,9 +196,13 @@ async function boot(tries = 0) {
   } catch (e) {
     if (tries < 2 && /fetch|network/i.test(String(e?.message || e))) {
       app.innerHTML = `<div class="splash"><img src="logo.svg" alt="Nexus logo"><h1>NEXUS</h1><p>Connecting… ${tries > 0 ? 'check your internet' : ''}</p></div>`;
+      boot._busy = false;
       setTimeout(() => boot(tries + 1), 1400);
       return;
     }
+    if (e?.message) S.banMsg = e.message;
+  } finally {
+    boot._busy = false;
   }
   renderAuth();
   $('#splash')?.remove();
@@ -263,6 +292,7 @@ function renderAuth(mode = 'login') {
     if (mode === 'signup' && pw.length < 6) return bad('pw', 'Password must be at least 6 characters');
     if (mode === 'signup' && pw !== $('#pw2').value) return bad('pw2', 'Passwords do not match');
     const btn = $('#authf button[type="submit"]'); btn.disabled = true; btn.textContent = mode === 'login' ? 'Logging in…' : 'Creating…';
+    S._manualAuth = true;
     try {
       const body = mode === 'login'
         ? { email: un.includes('@') ? un : '', username: un, password: pw }
@@ -270,6 +300,7 @@ function renderAuth(mode = 'login') {
       const d = await api(mode === 'login' ? '/login' : '/signup', { body });
       afterLogin(d, mode === 'signup');
     } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = mode === 'login' ? 'Log In' : 'Create Account'; if (mode === 'login' && !/internet/i.test(x.message)) { S.rcFails = (S.rcFails || 0) + 1; if (S.rcFails >= 2 && window.rcOnLoginFail) rcOnLoginFail(un); } }
+    finally { S._manualAuth = false; }
   };
   const rcf = $('#rcforgot'); if (rcf) rcf.onclick = () => { if (window.rcForgotSheet) rcForgotSheet($('#un').value.trim()); else toast('Use your account email to reset password'); };
   setupGoogle();
