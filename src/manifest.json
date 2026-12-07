@@ -1,1 +1,15 @@
-{"name": "Nexus", "short_name": "Nexus", "start_url": "/", "display": "standalone", "background_color": "#111214", "theme_color": "#111214", "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}, {"src": "logo.svg", "sizes": "any", "type": "image/svg+xml"}]}
+{
+  "name": "Nexus",
+  "short_name": "Nexus",
+  "description": "Nexus by PARADOX — Obsidian Prism social chat, voice notes, Quickls & Reels.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07070d",
+  "theme_color": "#07070d",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

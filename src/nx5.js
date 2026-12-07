@@ -135,7 +135,7 @@ if (typeof maybeAskMediaPerms === 'function') {
 let nxpSwReg = null;
 function nxpSwReady() {
   if (nxpInApk() || !('serviceWorker' in navigator) || !window.isSecureContext) return Promise.resolve(null);
-  return navigator.serviceWorker.register('/sw.js').then(r => (nxpSwReg = r)).catch(() => null);
+  return navigator.serviceWorker.register('sw.js').then(r => (nxpSwReg = r)).catch(() => null);
 }
 const nxpNotifMap = {};
 function nxpNotify(n) {

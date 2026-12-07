@@ -251,6 +251,37 @@ function wireUsernameSuggest(dn, un, stat, box, chips) {
     typedUn = !!v; later();
   });
 }
+let _nxInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _nxInstallPrompt = e; });
+const NX_APK_URL = 'https://github.com/dastumpa1917-crypto/nexus-app/releases/latest/download/Nexus.apk';
+const NX_RELEASES_URL = 'https://github.com/dastumpa1917-crypto/nexus-app/releases';
+function apkCardHtml(id = 'nxApkCard') {
+  return `<button type="button" class="nx-apk-card" id="${id}">
+    <span class="nx-apk-ic">📱</span>
+    <span class="nx-apk-txt"><b>Get Nexus for Android (.apk)</b><small>v1.0.0 · Native Android 8.0+ &amp; Instant Web App</small></span>
+    <span class="nx-apk-go">Get App</span>
+  </button>`;
+}
+function openApkDownloadSheet() {
+  const v = sheet(`<div style="display:flex;align-items:center;gap:12px"><img src="logo.svg" width="44" height="44" alt="Nexus"><div><h2 style="margin:0">Nexus for Android</h2><small style="color:var(--muted)">by PARADOX · Official Release</small></div></div>
+    <div class="nx-apk-badges"><span>v1.0.0</span><span>~8 MB APK</span><span class="red">Android 8.0+</span></div>
+    <a class="nx-apk-dl nx-apk-btn" href="${NX_APK_URL}" target="_blank" rel="noopener noreferrer">⬇️ Download Nexus.apk</a>
+    <a class="nx-apk-fallback" href="${NX_RELEASES_URL}" target="_blank" rel="noopener noreferrer">Build still compiling? Open GitHub Releases →</a>
+    <div class="nx-apk-steps">
+      <div class="nx-apk-step"><i>1</i><div><b>Download APK</b><small>Tap "Download Nexus.apk" above to save the installer.</small></div></div>
+      <div class="nx-apk-step"><i>2</i><div><b>Allow Unknown Sources</b><small>If prompted, tap Settings → Allow from this source.</small></div></div>
+      <div class="nx-apk-step"><i>3</i><div><b>Install Nexus</b><small>Tap Install and launch Nexus from your home screen.</small></div></div>
+    </div>
+    <button type="button" class="btn full sec" id="nxInstallPwa">⚡ Install Web App (Instant PWA)</button>`);
+  const pwa = $('#nxInstallPwa', v);
+  if (pwa) pwa.onclick = async () => {
+    if (_nxInstallPrompt) {
+      try { await _nxInstallPrompt.prompt(); await _nxInstallPrompt.userChoice; _nxInstallPrompt = null; v.close(); return; } catch {}
+    }
+    toast('Open browser menu (⋮) → "Install app" or "Add to Home screen"');
+  };
+}
+
 function renderAuth(mode = 'login') {
   const eye = id => `<button type="button" class="eye" data-eye="${id}" aria-label="Show password">👁️</button>`;
   let ageGroup = '18+';
@@ -267,7 +298,9 @@ function renderAuth(mode = 'login') {
       <button class="btn full" type="submit">${mode === 'login' ? 'Log In' : 'Create Account'}</button>
       ${mode === 'login' ? `<button type="button" class="rc-forgot${(S.rcFails || 0) >= 2 ? ' rc-big' : ''}" id="rcforgot">${(S.rcFails || 0) >= 2 ? '🔑 Forgot password? Reset it here' : 'Forgot password?'}</button>` : ''}
     </form>
+    ${apkCardHtml('authApk')}
     <p class="note">${mode === 'signup' ? 'Under-18 and 18+ spaces stay separated. Friends add you with your friend code. 🔒' : 'New here? Tap Sign Up to create an account.'}</p></div>`;
+  const apkBtn = $('#authApk'); if (apkBtn) apkBtn.onclick = openApkDownloadSheet;
   app.querySelectorAll('.seg button[data-m]').forEach(b => b.onclick = () => renderAuth(b.dataset.m));
   app.querySelectorAll('#ageseg button').forEach(b => b.onclick = () => { ageGroup = b.dataset.ag; app.querySelectorAll('#ageseg button').forEach(x => x.classList.toggle('on', x === b)); });
   app.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? '🙈' : '👁️'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); });
@@ -437,7 +470,13 @@ function bindActs(root, ctx) {
 function sheet(html, onclose) {
   const v = document.createElement('div'); v.className = 'veil';
   v.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
-  const close = () => { v.remove(); onclose && onclose(); };
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    v.classList.add('closing');
+    setTimeout(() => { v.remove(); onclose && onclose(); }, 180);
+  };
   v.addEventListener('click', e => { if (e.target === v || e.target.closest('[data-close]')) close(); });
   app.appendChild(v); v.close = close; return v;
 }
@@ -706,19 +745,24 @@ function reportSheet(uid, mid) {
   v.querySelectorAll('[data-r]').forEach(b => b.onclick = async () => { v.close(); try { const d = await api('/report', { body: { user_id: uid, message_id: mid, reason: b.dataset.r } }); toast(d.msg); } catch (x) { toast(x.message); } });
 }
 
+function nxIgHandle(uid) {
+  try { return (localStorage.getItem('nx_ig_' + uid) || '').replace(/^@/, '').trim(); } catch { return ''; }
+}
 /* ---------- profile tab ---------- */
 function renderProfileTab(m) {
   const u = S.me; const st = STATUS[u.status] || STATUS.online;
   const days = Math.max(1, Math.ceil((Date.now() - u.created_at) / 864e5));
+  const ig = nxIgHandle(u.id);
   S.ptab ||= 'main';
   const badges = [...roleChips(u), ['🌟', 'Early Supporter', '#f0b232'], ...(S.servers.some(s => s.owner_id === u.id) ? [['👑', 'Server Owner', '#eb459e']] : []), ...(S.myChannel ? [['🎬', 'Creator', '#f23f43']] : []), ['🔥', days + ' day' + (days > 1 ? 's' : '') + ' streak', '#23a55a']];
   m.innerHTML = `<div class="tab" style="background:var(--bg2);position:relative"><div class="scroll pscroll" style="padding-bottom:16px">
-    <div class="prof-banner" style="background:linear-gradient(135deg, ${esc(u.banner)}, ${esc(u.banner)}88 60%, #0D0F18)">
+    <div class="prof-banner" style="background:linear-gradient(135deg, ${esc(u.banner)}, ${esc(u.banner)}88 60%, #07070d)">
       <button class="pnote" data-x="status">${u.note ? '💭 ' + esc(u.note) : '+ Add a note'}</button>
       <span class="prof-av">${avatar(u, 92)}</span></div>
     <div class="prof-body">
       <h2 class="prof-name">${esc(u.display_name)}${rb(u)}</h2><div class="prof-user">@${esc(u.username)} · <button class="linkbtn" data-x="status" style="display:inline;margin:0"><i class="dot ${st[1]}" style="display:inline-block;position:static;width:9px;height:9px;border:0;min-width:0;min-height:0;border-radius:50%"></i> ${st[0]}</button></div>
       <div class="badges">${badges.map(b => `<span class="bdg2" data-k="${esc(b[1])}" style="border-color:${b[2]}55;color:${b[2]}">${b[0]} ${b[1]}</span>`).join('')}</div>
+      ${ig ? `<a class="nx-ig-pill" href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener noreferrer">📸 Instagram · @${esc(ig)} ↗</a>` : ''}
       <button class="btn full" data-x="edit" style="margin-top:14px">${sz(IC.edit, 18)} Edit Profile</button>
       <div class="tabs2" style="margin:14px 0 4px"><button data-pt="main" class="${S.ptab === 'main' ? 'on' : ''}">Main</button><button data-pt="wish" class="${S.ptab === 'wish' ? 'on' : ''}">Wishlist</button></div>
       ${S.ptab === 'main' ? `
@@ -726,6 +770,7 @@ function renderProfileTab(m) {
       <div class="pcard"><h4>About me</h4>${u.bio ? linkify(u.bio) : '<span style="color:var(--dim)">Tell people about you — tap Edit Profile.</span>'}</div>
       <div class="pcard" style="display:flex;align-items:center;gap:10px">${sz(IC.calendar, 20, 'color:var(--muted)')}<span><small style="color:var(--dim);font-weight:700">Nexus member since</small><br>${new Date(u.created_at).toLocaleDateString([], { month: 'long', year: 'numeric' })}</span></div>
       <div class="pcard"><h4>Friend code</h4><div style="display:flex;align-items:center;gap:6px"><span class="code" style="flex:1">${esc(u.friend_code)}</span><button class="iconbtn" data-x="copy" aria-label="Copy">${IC.copy}</button><button class="iconbtn" data-x="qr" aria-label="My QR">${IC.qr}</button><button class="iconbtn" data-x="friends" aria-label="Friends">${IC.friends}</button></div></div>
+      ${apkCardHtml('profApk')}
       <div id="mycontent"></div>` : `<div class="empty"><div class="big">🎁</div><b style="color:var(--text)">Wishlist</b><br>Save items from the Shop here. Coming soon with Parabits & Shop.</div>`}
     </div></div>
     <div class="pbar"><button data-x="quests">${IC.quest}<span>Quests</span></button><button data-x="shop">${IC.shop}<span>Shop</span></button><button data-x="boost">${IC.rocket}<span>Boost</span></button></div></div>`;
@@ -733,6 +778,7 @@ function renderProfileTab(m) {
   on('status', statusSheet); on('edit', editProfileSheet); on('qr', myQRSheet); on('copy', () => copy(u.friend_code)); on('settings', settingsSheet);
   on('friends', () => { S.tab = 'friends'; renderTab(); });
   on('orbs', () => toast('🪙 Parabits, Quests and Shop are coming soon!')); on('quests', () => toast('🏆 Quests are coming soon!')); on('shop', () => toast('🛍️ Shop is coming soon!')); on('boost', () => toast('🚀 Boost is coming soon!'));
+  const papk = $('#profApk', m); if (papk) papk.onclick = openApkDownloadSheet;
   m.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { S.ptab = b.dataset.pt; renderProfileTab(m); });
   if (S.ptab === 'main') drawProfileContent();
   if (S.myChannel === undefined) getMyChannel().then(c => { if (c && S.tab === 'profile') renderProfileTab(m); });
@@ -748,19 +794,25 @@ function statusSheet() {
 }
 function editProfileSheet() {
   let av = S.me.avatar, banner = S.me.banner;
+  const ig0 = nxIgHandle(S.me.id);
   const v = sheet(`<h2>Edit Profile</h2><label class="f">Avatar</label>
     <div class="presets">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<button data-p="p:${n}" class="${av === 'p:' + n ? 'on' : ''}" style="background:linear-gradient(135deg,${PRESETS[n][0]},${PRESETS[n][1]});font-size:28px" aria-label="avatar ${n}">${FACE[n]}</button>`).join('')}</div>
     <button class="btn sm sec" id="upav">${sz(IC.image, 18)} Upload a photo</button> <span id="avst" style="color:var(--dim);font-size:13px">${av.startsWith('/api/') ? '✓ photo set' : ''}</span>
     <label class="f" for="pdn">Display name</label><input class="in" id="pdn" maxlength="32" value="${esc(S.me.display_name)}">
     <label class="f" for="pbio">About me</label><textarea class="in" id="pbio" maxlength="190" placeholder="Tell friends about you">${esc(S.me.bio)}</textarea>
+    <label class="f" for="pig">Instagram badge handle (optional)</label><input class="in" id="pig" maxlength="32" placeholder="username (without @)" value="${esc(ig0)}">
     <label class="f">Banner color</label>${colorRow(banner)}
     <div class="err" id="perr"></div><button class="btn full" id="psave">Save</button>`);
   v.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { av = b.dataset.p; v.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('on', x === b)); $('#avst', v).textContent = ''; });
   bindColors(v, c => banner = c);
   $('#upav', v).onclick = async () => { const f = await readImageFile(); if (!f) return; $('#avst', v).textContent = 'Uploading…'; try { av = await uploadImage(f, 400, true); $('#avst', v).textContent = '✓ photo set'; v.querySelectorAll('[data-p]').forEach(x => x.classList.remove('on')); } catch (x) { $('#avst', v).textContent = x.message; } };
   $('#psave', v).onclick = async () => {
-    try { const d = await api('/me', { body: { avatar: av, banner, display_name: $('#pdn', v).value, bio: $('#pbio', v).value } }); S.me = d.me; v.close(); renderTab(); toast('Profile saved ✓'); }
-    catch (x) { $('#perr', v).textContent = x.message; }
+    try {
+      const igVal = ($('#pig', v)?.value || '').replace(/^@/, '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 30);
+      try { if (igVal) localStorage.setItem('nx_ig_' + S.me.id, igVal); else localStorage.removeItem('nx_ig_' + S.me.id); } catch {}
+      const d = await api('/me', { body: { avatar: av, banner, display_name: $('#pdn', v).value, bio: $('#pbio', v).value } });
+      S.me = d.me; v.close(); renderTab(); toast('Profile saved ✓');
+    } catch (x) { $('#perr', v).textContent = x.message; }
   };
 }
 function settingsSheet() {
@@ -773,10 +825,11 @@ function settingsSheet() {
       <label class="mitem"><span style="font-size:18px">🧭</span><span class="grow">Show me in Discovery<br><small style="color:var(--dim)">Let people find you and send requests</small></span><span class="switch"><input type="checkbox" id="sdisc" ${S.discoverFlag === 1 ? 'checked' : ''}><i></i></span></label>
       <button class="mitem" data-x="safety">${IC.shield}<span class="grow">Privacy & Safety</span><span class="chev">›</span></button>
       <button class="mitem" data-x="blocked">${IC.block}<span class="grow">Blocked users</span><span class="chev">›</span></button></div>
-    <div class="mgroup"><button class="mitem" data-x="help"><span style="font-size:18px">🤖</span><span class="grow">Nexus Help<br><small style="color:var(--dim)">Questions, bugs, complaints</small></span><span class="chev">›</span></button>${isStaffMe() ? `<button class="mitem" data-x="admin"><span style="font-size:18px">${S.me.role === 'owner' ? '👑' : '🛡️'}</span><span class="grow">Elders Panel${S.modOpen ? ` <span class="badge" style="position:static;display:inline-block">${S.modOpen}</span>` : ''}<br><small style="color:var(--dim)">${S.me.role === 'owner' ? 'Owner: reports, users, Elders, stats, log' : 'Reports and actions'}</small></span><span class="chev">›</span></button>` : ''}</div>
+    <div class="mgroup"><button class="mitem" data-x="apk"><span style="font-size:18px">📱</span><span class="grow">Get Nexus for Android (.apk)<br><small style="color:var(--dim)">Download APK or install Web App</small></span><span class="chev">›</span></button><button class="mitem" data-x="help"><span style="font-size:18px">🤖</span><span class="grow">Nexus Help<br><small style="color:var(--dim)">Questions, bugs, complaints</small></span><span class="chev">›</span></button>${isStaffMe() ? `<button class="mitem" data-x="admin"><span style="font-size:18px">${S.me.role === 'owner' ? '👑' : '🛡️'}</span><span class="grow">Elders Panel${S.modOpen ? ` <span class="badge" style="position:static;display:inline-block">${S.modOpen}</span>` : ''}<br><small style="color:var(--dim)">${S.me.role === 'owner' ? 'Owner: reports, users, Elders, stats, log' : 'Reports and actions'}</small></span><span class="chev">›</span></button>` : ''}</div>
     <div class="mgroup"><button class="mitem" data-x="about"><img src="logo.svg" width="20" height="20" alt=""><span class="grow">About Nexus</span><span class="chev">›</span></button></div>
     <div class="mgroup"><button class="mitem danger" data-x="logout">${IC.out}<span class="grow">Log out</span></button><button class="mitem danger" data-x="logoutall">${IC.out}<span class="grow">Log out on all devices</span></button><button class="mitem danger" data-x="delacc">${IC.trash}<span class="grow">Delete account</span></button></div>`);
   const on = (x, f) => { v.querySelector(`[data-x=${x}]`).onclick = () => { v.close(); f(); }; };
+  on('apk', openApkDownloadSheet);
   $('#sdisc', v).onchange = async e => { try { await api('/me', { body: { discoverable: e.target.checked } }); S.discoverFlag = e.target.checked ? 1 : 0; toast(e.target.checked ? 'You are visible in Discovery 🧭' : 'You are hidden from Discovery'); } catch (x) { toast(x.message); } };
   on('rcrec', () => rcRecoverySheet()); on('nxperm', () => { if (typeof nxpPermSheet === 'function') nxpPermSheet(); });
   on('edit', editProfileSheet); on('status', statusSheet); on('blocked', () => { S.tab = 'friends'; renderTab(); });
@@ -909,7 +962,7 @@ function callLabel(mt, mine) {
 }
 function voiceHtml(m) {
   const mt = metaOf(m); const w = (mt.wave && mt.wave.length ? mt.wave : Array(32).fill(20));
-  return `<div class="voice" data-voice="${m.id}"><button class="vplay" aria-label="Play voice message">${IC.playS}</button><span class="vwave">${w.map(x => `<i style="height:${Math.max(12, x)}%"></i>`).join('')}</span><span class="vdur">${fmtSec(mt.dur)}</span></div>`;
+  return `<div class="voice" data-voice="${m.id}"><button type="button" class="vplay" aria-label="Play voice message">${IC.playS}</button><span class="vwave" role="slider" aria-label="Seek voice message">${w.map(x => `<i style="height:${Math.max(14, x)}%"></i>`).join('')}</span><span class="vdur">${fmtSec(mt.dur)}</span><button type="button" class="vspd" aria-label="Playback speed">1x</button></div>`;
 }
 function shareHtml(m) {
   const sp = metaOf(m).post || {}; const label = { photo: '📸 Post', video: '▶️ Video', short: '⚡ Short' }[sp.kind] || 'Post';
@@ -929,11 +982,17 @@ function msgHtml(m, prev, c) {
   else inner = `${m.body ? `<div class="txt ${onlyEmoji ? 'big' : ''}">${hlMentions(linkify(m.body))}</div>` : ''}${m.image ? `<img class="img" src="${esc(m.image)}" alt="photo" loading="lazy">` : ''}`;
   const mtx = (m.kind === 'text' || !m.kind || m.kind === 'image') ? metaOf(m) : {};
   if (mtx.reply) inner = `<button type="button" class="rquote" data-jump="${mtx.reply.id}"><b>${esc(mtx.reply.name || '')}</b><span>${esc(mtx.reply.text || '')}</span></button>` + inner;
+  let rxHtml = '';
+  try {
+    const rxMap = JSON.parse(localStorage.getItem('nx_rx_' + c.id) || '{}');
+    const rxList = rxMap[String(m.id)] || [];
+    if (rxList.length) rxHtml = `<div class="nx-reacts">${rxList.map(em => `<span class="nx-react-chip">${esc(em)}</span>`).join('')}</div>`;
+  } catch {}
   const mentioned = (Array.isArray(mtx.mentions) && mtx.mentions.includes(S.me.id)) ? 'mentioned' : '';
   return `<div class="msg ${mentioned} ${grouped ? '' : 'first'} ${m.user_id === S.me.id ? 'mine' : ''} ${m.kind === 'deleted' ? 'del' : ''} ${m.pending ? 'pending' : ''} ${m.failed ? 'failed' : ''}" data-mid="${m.id}">
       <div class="gut">${grouped ? '' : `<span data-uid="${u.id}" style="cursor:pointer">${avatar(u, 40, false)}</span>`}</div>
       <div class="body">${grouped ? '' : `<div class="meta"><b data-uid="${u.id}">${esc(nick)}</b>${rb(u)}<span>${m.pending ? (m.failed ? '⚠️ not sent — tap to retry' : 'sending…') : timeLong(m.created_at)}</span></div>`}
-      ${inner}${grouped && m.pending ? `<small class="pend">${m.failed ? '⚠️ not sent — tap to retry' : 'sending…'}</small>` : ''}</div></div>`;
+      ${inner}${rxHtml}${grouped && m.pending ? `<small class="pend">${m.failed ? '⚠️ not sent — tap to retry' : 'sending…'}</small>` : ''}</div></div>`;
 }
 function drawMessages(scroll) {
   const box = $('#msgs'); if (!box) return;
@@ -952,7 +1011,7 @@ function drawMessages(scroll) {
   const last = [...c.msgs].reverse().find(m => !m.pending);
   if (c.conv?.type === 'dm' && last && last.user_id === S.me.id && c.seen >= last.id && last.kind !== 'call') html += '<div class="seen">Seen ✓✓</div>';
   const typers = Object.values(c.typing || {}).filter(t => Date.now() - t.at < 4000);
-  if (typers.length) html += `<div class="typing"><span class="dots"><i></i><i></i><i></i></span> ${esc(typers.map(t => t.name).join(', '))} ${typers.length > 1 ? 'are' : 'is'} typing…</div>`;
+  if (typers.length) html += `<div class="typing"><span class="typing-pill"><span class="dots"><i></i><i></i><i></i><i></i></span><span>${esc(typers.map(t => t.name).join(', '))} ${typers.length > 1 ? 'are' : 'is'} typing…</span></span></div>`;
   const seenB = c._seen; box.innerHTML = html;
   if (seenB) { const fresh = [...box.querySelectorAll('.msg[data-mid]')].filter(e => !seenB.has(e.dataset.mid) && (!e.classList.contains('mine') || e.classList.contains('pending'))); if (fresh.length <= 3) fresh.forEach(e => e.classList.add('pop')); }
   c._seen = new Set([...box.querySelectorAll('.msg[data-mid]')].map(e => e.dataset.mid));
@@ -966,7 +1025,25 @@ function bindMessages(box, c, stick) {
   try { bindSwipeReply(box, c); } catch (e) { console.warn(e); }
   box.querySelectorAll('[data-intro]').forEach(b => b.onclick = async () => { const o = other(c.conv); if (b.dataset.intro === 'profile') profileSheet(o.id); else if (b.dataset.intro === 'custom') chatMenu(); else { if (!(await NXUI.confirm('Block ' + o.display_name + '?'))) return; api('/block', { body: { user_id: o.id } }).then(() => { toast('Blocked'); closeChat(); sync(true); }).catch(x => toast(x.message)); } });
   box.querySelectorAll('img.img').forEach(i => { i.onclick = ev => { ev.stopPropagation(); viewImage(i.src); }; i.onload = () => { if (stick) box.scrollTop = box.scrollHeight; }; });
-  box.querySelectorAll('[data-voice]').forEach(v => v.querySelector('.vplay').onclick = ev => { ev.stopPropagation(); toggleVoice(v, c.msgs.find(m => m.id === +v.dataset.voice)); });
+  box.querySelectorAll('[data-voice]').forEach(v => {
+    const vm = c.msgs.find(m => String(m.id) === String(v.dataset.voice));
+    v.querySelector('.vplay').onclick = ev => { ev.stopPropagation(); toggleVoice(v, vm); };
+    const spd = v.querySelector('.vspd');
+    if (spd) spd.onclick = ev => { ev.stopPropagation(); cycleVoiceSpeed(v, vm); };
+    const wv = v.querySelector('.vwave');
+    if (wv) {
+      let scrub = false;
+      const seekAt = cx => {
+        const rect = wv.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (cx - rect.left) / Math.max(1, rect.width)));
+        seekVoice(v, vm, ratio);
+      };
+      wv.addEventListener('pointerdown', ev => { ev.stopPropagation(); scrub = true; try { wv.setPointerCapture(ev.pointerId); } catch {} seekAt(ev.clientX); });
+      wv.addEventListener('pointermove', ev => { if (scrub) { ev.stopPropagation(); seekAt(ev.clientX); } });
+      wv.addEventListener('pointerup', ev => { if (scrub) { ev.stopPropagation(); scrub = false; } });
+      wv.addEventListener('pointercancel', () => { scrub = false; });
+    }
+  });
   box.querySelectorAll('[data-share]').forEach(b => b.onclick = ev => { ev.stopPropagation(); openShared(+b.dataset.share, b.dataset.sk); });
   box.querySelectorAll('[data-callback]').forEach(b => b.onclick = () => startCall(other(c.conv), b.dataset.callback === '1'));
   box.querySelectorAll('.msg.failed').forEach(e => e.onclick = () => { const m = c.msgs.find(x => String(x.id) === e.dataset.mid); if (m) sendMsg(m.payload, m.id); });
@@ -990,10 +1067,26 @@ function viewImage(src) { const v = document.createElement('div'); v.className =
 function msgMenu(mid) {
   const c = S.chat; const m = c.msgs.find(x => x.id === mid); if (!m || !['text', 'voice', 'share'].includes(m.kind) || m.pending) return;
   const mine = m.user_id === S.me.id; const canDel = mine || (c.server && (c.server.owner_id === S.me.id || ((S.servers.find(x => x.id === c.server.id) || c.server).perms & 4)));
-  const v = sheet(`<div class="mgroup">${m.body ? `<button class="mitem" data-x="copy">${IC.copy}<span class="grow">Copy text</span></button>` : ''}
+  const reacts = ['❤️', '😂', '🔥', '👍', '😭', '😮'];
+  const v = sheet(`<div class="nx-react-bar" aria-label="Quick reactions">${reacts.map(em => `<button type="button" data-mrx="${em}">${em}</button>`).join('')}</div>
+    <div class="mgroup">${m.body ? `<button class="mitem" data-x="copy">${IC.copy}<span class="grow">Copy text</span></button>` : ''}
     ${canDel ? `<button class="mitem danger" data-x="del">${IC.trash}<span class="grow">Delete message</span></button>` : ''}
     ${!mine ? `<button class="mitem danger" data-x="rep">${IC.flag}<span class="grow">Report message</span></button>` : ''}
     ${!mine && isStaffMe() ? `<button class="mitem danger" data-x="modrm"><span style="font-size:18px">🛡️</span><span class="grow">Remove message (Elder)</span></button><button class="mitem" data-x="modu"><span style="font-size:18px">🛡️</span><span class="grow">Moderate this user</span></button>` : ''}</div>`);
+  v.querySelectorAll('[data-mrx]').forEach(b => b.onclick = () => {
+    const em = b.dataset.mrx;
+    try {
+      const k = 'nx_rx_' + c.id;
+      const rxMap = JSON.parse(localStorage.getItem(k) || '{}');
+      const cur = Array.isArray(rxMap[String(mid)]) ? rxMap[String(mid)] : [];
+      const idx = cur.indexOf(em);
+      if (idx >= 0) cur.splice(idx, 1); else cur.push(em);
+      rxMap[String(mid)] = cur.slice(-6);
+      localStorage.setItem(k, JSON.stringify(rxMap));
+    } catch {}
+    v.close();
+    drawMessages(false);
+  });
   const on = (x, f) => { const b = v.querySelector(`[data-x=${x}]`); if (b) b.onclick = () => { v.close(); f(); }; };
   on('copy', () => copy(m.body));
   on('del', async () => { try { await api(`/message/${mid}/delete`, { body: {} }); m.kind = 'deleted'; m.body = ''; m.image = ''; drawMessages(); } catch (x) { toast(x.message); } });
@@ -1065,12 +1158,40 @@ function wireVoiceRecorder(btn) {
     mr.ondataavailable = e => e.data.size && rec?.chunks.push(e.data);
     mr.start(250);
     $('#recbar')?.classList.remove('hidden'); $('#comp')?.classList.add('recording'); btn.classList.add('rec');
-    const buf = new Uint8Array(an.fftSize); const cv = $('#recwave'); const g = cv?.getContext('2d');
+    const buf = new Uint8Array(an.frequencyBinCount || 64); const cv = $('#recwave'); const g = cv?.getContext('2d');
+    let frameN = 0;
     const tick = () => {
       if (!rec || !rec.mr) return;
-      an.getByteTimeDomainData(buf); let pk = 0; for (const v of buf) pk = Math.max(pk, Math.abs(v - 128)); rec.peaks.push(Math.min(99, Math.round(pk / 128 * 140)));
+      frameN++;
+      an.getByteFrequencyData(buf);
+      let pk = 0;
+      const bars = [];
+      const barCount = 34;
+      for (let i = 0; i < barCount; i++) {
+        const idx = Math.min(buf.length - 1, Math.floor(i * (buf.length * 0.55) / barCount));
+        let val = buf[idx] || 0;
+        if (val < 8) val = Math.round(14 + 10 * Math.abs(Math.sin(frameN * 0.18 + i * 0.45)));
+        const pct = Math.min(99, Math.max(10, Math.round(val / 255 * 115)));
+        bars.push(pct);
+        pk = Math.max(pk, pct);
+      }
+      rec.peaks.push(pk);
       const s = (Date.now() - rec.t0) / 1000; const tEl = $('#rectime'); if (tEl) tEl.textContent = fmtSec(s);
-      if (g) { g.clearRect(0, 0, cv.width, cv.height); const last = rec.peaks.slice(-50); g.fillStyle = '#f23f43'; last.forEach((p, i) => { const h = Math.max(2, p / 99 * cv.height); g.fillRect(i * 4, (cv.height - h) / 2, 3, h); }); }
+      if (g) {
+        g.clearRect(0, 0, cv.width, cv.height);
+        const grd = g.createLinearGradient(0, 0, cv.width, 0);
+        grd.addColorStop(0, '#8B5CF6');
+        grd.addColorStop(0.55, '#E11D48');
+        grd.addColorStop(1, '#DC2626');
+        g.fillStyle = grd;
+        const step = cv.width / barCount;
+        bars.forEach((p, i) => {
+          const h = Math.max(3, p / 99 * (cv.height - 2));
+          const x = Math.round(i * step + 1);
+          const y = Math.round((cv.height - h) / 2);
+          g.fillRect(x, y, Math.max(2, Math.floor(step - 2)), h);
+        });
+      }
       if (s >= 120) return stop(false);
       rec.raf = requestAnimationFrame(tick);
     };
@@ -1080,14 +1201,15 @@ function wireVoiceRecorder(btn) {
     if (!rec) return; if (rec.starting) { rec.stopRequested = true; return; }
     const r = rec; rec = null; cancelAnimationFrame(r.raf);
     $('#recbar')?.classList.add('hidden'); $('#comp')?.classList.remove('recording'); btn.classList.remove('rec', 'cancel');
+    const rb = $('#recbar'); if (rb) rb.style.transform = '';
     const dur = (Date.now() - r.t0) / 1000;
     await new Promise(res => { r.mr.onstop = res; try { r.mr.stop(); } catch { res(); } });
     r.stream.getTracks().forEach(t => t.stop()); r.ac.close().catch(() => {});
     if (cancel || r.cancel) return toast('Voice message cancelled');
     if (dur < 0.7) return toast('Hold the mic button to record');
     const blob = new Blob(r.chunks, { type: (r.mr.mimeType || 'audio/webm').split(';')[0] });
-    const n = 40, wave = []; const pk = r.peaks; for (let i = 0; i < n; i++) { const sl = pk.slice(Math.floor(i * pk.length / n), Math.floor((i + 1) * pk.length / n)); wave.push(sl.length ? Math.max(...sl) : 0); }
-    const mx = Math.max(10, ...wave); const norm = wave.map(v => Math.round(v / mx * 95));
+    const n = 40, wave = []; const pk = r.peaks; for (let i = 0; i < n; i++) { const sl = pk.slice(Math.floor(i * pk.length / n), Math.floor((i + 1) * pk.length / n)); wave.push(sl.length ? Math.max(...sl) : 16); }
+    const mx = Math.max(15, ...wave); const norm = wave.map(v => Math.round(v / mx * 95));
     const upl = $('#upl'); if (upl) { upl.textContent = 'Sending voice message…'; upl.classList.remove('hidden'); }
     try {
       const d = await api('/upload_audio', { raw: blob, type: blob.type || 'audio/webm' });
@@ -1096,12 +1218,24 @@ function wireVoiceRecorder(btn) {
     $('#upl')?.classList.add('hidden');
   };
   btn.addEventListener('pointerdown', e => { try { btn.setPointerCapture(e.pointerId); } catch {} start(e); });
-  btn.addEventListener('pointermove', e => { if (rec && rec.x0 != null) { const c = rec.x0 - e.clientX > 80; rec.cancel = c; btn.classList.toggle('cancel', c); const h = $('.rechint'); if (h) h.textContent = c ? 'release to cancel ✖' : '◀ slide to cancel'; } });
+  btn.addEventListener('pointermove', e => {
+    if (rec && rec.x0 != null) {
+      const dx = Math.max(0, rec.x0 - e.clientX);
+      const c = dx > 80;
+      rec.cancel = c;
+      btn.classList.toggle('cancel', c);
+      const rb = $('#recbar');
+      if (rb) rb.style.transform = `translate3d(${-Math.min(dx * 0.35, 36)}px,0,0)`;
+      const h = $('.rechint');
+      if (h) { h.textContent = c ? 'release to cancel ✖' : '◀ slide to cancel'; h.classList.toggle('canceling', c); }
+    }
+  });
   btn.addEventListener('pointerup', () => stop(false));
   btn.addEventListener('pointercancel', () => stop(true));
   btn.addEventListener('contextmenu', e => e.preventDefault());
 }
-let vAudio = null, vMid = null;
+let vAudio = null, vMid = null, vRate = 1;
+const VOICE_RATES = [1, 1.5, 2];
 const voiceEl = () => vMid != null ? document.querySelector(`[data-voice="${vMid}"]`) : null;
 function paintVoice(m) {
   const el = voiceEl(); if (!el || !vAudio) return; const mt = metaOf(m);
@@ -1110,16 +1244,57 @@ function paintVoice(m) {
   const d = (isFinite(vAudio.duration) && vAudio.duration) || mt.dur || 1; const f = vAudio.currentTime / d;
   const bars = el.querySelectorAll('.vwave i'); bars.forEach((x, i) => x.classList.toggle('on', i / bars.length <= f));
   el.querySelector('.vdur').textContent = fmtSec(vAudio.currentTime);
+  const sp = el.querySelector('.vspd');
+  if (sp) { sp.textContent = vRate + 'x'; sp.classList.toggle('fast', vRate > 1); }
 }
 function stopVoicePlayback() { if (vAudio) { vAudio.pause(); vAudio = null; } const el = voiceEl(); vMid = null; if (el) { el.classList.remove('playing'); el.querySelector('.vplay').innerHTML = IC.playS; } }
-function toggleVoice(el, m) {
+function toggleVoice(el, m, startRatio) {
   if (!m) return; const mt = metaOf(m); if (!mt.audio) return;
-  if (vMid === m.id && vAudio) { if (vAudio.paused) vAudio.play(); else vAudio.pause(); setTimeout(() => paintVoice(m), 30); return; }
+  if (vMid === m.id && vAudio) {
+    if (startRatio != null) {
+      const d = (isFinite(vAudio.duration) && vAudio.duration) || mt.dur || 1;
+      vAudio.currentTime = Math.max(0, Math.min(d, startRatio * d));
+      if (vAudio.paused) vAudio.play().catch(() => {});
+      paintVoice(m);
+      return;
+    }
+    if (vAudio.paused) vAudio.play(); else vAudio.pause();
+    setTimeout(() => paintVoice(m), 30);
+    return;
+  }
   stopVoicePlayback();
-  const au = new Audio(mt.audio); vAudio = au; vMid = m.id;
+  const au = new Audio(mt.audio);
+  au.playbackRate = vRate;
+  vAudio = au; vMid = m.id;
   au.ontimeupdate = () => paintVoice(m); au.onplay = au.onpause = () => paintVoice(m);
+  au.onloadedmetadata = () => {
+    if (startRatio != null) {
+      const d = (isFinite(au.duration) && au.duration) || mt.dur || 1;
+      au.currentTime = Math.max(0, Math.min(d, startRatio * d));
+    }
+  };
   au.onended = () => { const e = voiceEl(); vAudio = null; vMid = null; if (e) { e.classList.remove('playing'); e.querySelector('.vplay').innerHTML = IC.playS; e.querySelectorAll('.vwave i').forEach(b => b.classList.remove('on')); e.querySelector('.vdur').textContent = fmtSec(mt.dur); } };
   au.play().then(() => paintVoice(m)).catch(() => { toast('Could not play this voice message'); vAudio = null; vMid = null; });
+}
+function seekVoice(el, m, ratio) {
+  if (!m) return;
+  if (vMid === m.id && vAudio) {
+    const mt = metaOf(m);
+    const d = (isFinite(vAudio.duration) && vAudio.duration) || mt.dur || 1;
+    vAudio.currentTime = Math.max(0, Math.min(d, ratio * d));
+    paintVoice(m);
+  } else {
+    toggleVoice(el, m, ratio);
+  }
+}
+function cycleVoiceSpeed(el, m) {
+  vRate = VOICE_RATES[(VOICE_RATES.indexOf(vRate) + 1) % VOICE_RATES.length];
+  if (vAudio) vAudio.playbackRate = vRate;
+  document.querySelectorAll('.voice .vspd').forEach(b => {
+    b.textContent = vRate + 'x';
+    b.classList.toggle('fast', vRate > 1);
+  });
+  if (m && vMid === m.id) paintVoice(m);
 }
 
 /* ---------- chat menu: shared theme / wallpaper / nicknames (both people see them) ---------- */

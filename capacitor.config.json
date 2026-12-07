@@ -1,0 +1,12 @@
+{
+  "appId": "com.paradox.nexus",
+  "appName": "Nexus",
+  "webDir": "site",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#07070d",
+    "allowMixedContent": false
+  }
+}

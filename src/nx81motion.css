@@ -1,0 +1,497 @@
+/* ===== Nexus Signature Motion & Physics System (nx81motion.css) =====
+   GPU-composited (transform, opacity, clip-path) @ 60fps for Android & Web.
+   Honors prefers-reduced-motion cleanly. */
+
+:root{
+  --nx-spring:cubic-bezier(0.22, 1, 0.36, 1);
+  --nx-obsidian-0:#07070d;
+  --nx-obsidian-1:#0B0612;
+  --nx-violet:#8B5CF6;
+  --nx-crimson:#E11D48;
+  --nx-blood:#DC2626;
+}
+
+/* 1. Tactile Water-Ripple Touch Feedback */
+.btn,nav.bottom button,.quick button,.row,.mitem,.reel-open-btn,.nx-apk-btn,.nx-wave-tap{
+  position:relative;
+  overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+.nx-ripple{
+  position:absolute;
+  border-radius:50%;
+  pointer-events:none;
+  width:18px;
+  height:18px;
+  margin:-9px 0 0 -9px;
+  background:radial-gradient(circle,rgba(167,139,250,.55) 0%,rgba(225,29,72,.28) 55%,transparent 75%);
+  transform:scale(0);
+  opacity:.9;
+  will-change:transform,opacity;
+  animation:nxRipple 520ms var(--nx-spring) forwards;
+  z-index:1;
+}
+@keyframes nxRipple{
+  to{transform:scale(16);opacity:0}
+}
+
+/* 2. Multi-Layered Liquid Wave Headers & Dividers */
+.nx-wave-hero{
+  position:relative;
+  width:calc(100% + 40px);
+  margin:-24px -20px 10px;
+  height:118px;
+  overflow:hidden;
+  pointer-events:none;
+  border-bottom:1px solid rgba(139,92,246,.18);
+  background:radial-gradient(120% 90% at 50% 0%,rgba(139,92,246,.22),rgba(225,29,72,.08) 55%,transparent 85%);
+}
+.nx-wave-hero canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+}
+.nx-wave-svg{
+  position:absolute;
+  left:0;
+  bottom:-1px;
+  width:200%;
+  height:56px;
+  will-change:transform;
+}
+.nx-wave-svg.l1{
+  opacity:.55;
+  animation:nxWaveSlide 9s linear infinite;
+}
+.nx-wave-svg.l2{
+  opacity:.32;
+  height:44px;
+  animation:nxWaveSlideRev 13s linear infinite;
+}
+.nx-wave-div{
+  position:relative;
+  height:14px;
+  width:100%;
+  overflow:hidden;
+  pointer-events:none;
+  margin:-4px 0 4px;
+}
+.nx-wave-div svg{
+  position:absolute;
+  left:0;
+  top:0;
+  width:200%;
+  height:14px;
+  animation:nxWaveSlide 11s linear infinite;
+}
+@keyframes nxWaveSlide{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-50%,0,0)}
+}
+@keyframes nxWaveSlideRev{
+  from{transform:translate3d(-50%,0,0)}
+  to{transform:translate3d(0,0,0)}
+}
+
+/* 3. Spring-Eased Card Slides, Staggered Lists & Bottom Sheets */
+@keyframes nxStaggerIn{
+  from{opacity:0;transform:translate3d(0,12px,0) scale(.985)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+.nx-stagger{
+  animation:nxStaggerIn 340ms var(--nx-spring) both;
+  animation-delay:calc(min(var(--nx-i,0),9) * 28ms);
+}
+
+.veil{
+  transition:opacity 200ms ease;
+}
+.veil .sheet{
+  transition:transform 280ms var(--nx-spring),opacity 200ms ease;
+  will-change:transform;
+}
+.veil.closing{
+  opacity:0;
+}
+.veil.closing .sheet{
+  transform:translate3d(0,100%,0);
+}
+@keyframes up{
+  from{opacity:0;transform:translate3d(0,36px,0) scale(.985)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes nxTabSpring{
+  from{opacity:.35;transform:translate3d(14px,0,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+#main.tabin{
+  animation:nxTabSpring 260ms var(--nx-spring);
+}
+#main.tabin.tabl{
+  animation-name:nxTabSpringL;
+}
+@keyframes nxTabSpringL{
+  from{opacity:.35;transform:translate3d(-14px,0,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+
+/* 4. Fluid Harmonic Typing Indicator Pill */
+.typing{
+  padding:4px 14px 10px;
+  animation:nxTypingIn 220ms var(--nx-spring) both;
+}
+.typing-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  padding:8px 14px;
+  border-radius:999px;
+  background:linear-gradient(135deg,rgba(139,92,246,.16),rgba(11,6,18,.92) 60%,rgba(225,29,72,.12));
+  border:1px solid rgba(139,92,246,.32);
+  box-shadow:0 8px 22px rgba(0,0,0,.38),0 0 14px rgba(139,92,246,.16);
+  color:#E9D5FF;
+  font-size:12.5px;
+  font-weight:600;
+}
+.typing .dots{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  height:14px;
+}
+.typing .dots i{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:linear-gradient(180deg,#C4B5FD,#E11D48);
+  animation:nxHarmonicDot 1.05s var(--nx-spring) infinite;
+}
+.typing .dots i:nth-child(2){animation-delay:.14s}
+.typing .dots i:nth-child(3){animation-delay:.28s}
+.typing .dots i:nth-child(4){animation-delay:.42s}
+@keyframes nxHarmonicDot{
+  0%,100%{transform:translate3d(0,2px,0) scale(.82);opacity:.55}
+  45%{transform:translate3d(0,-4px,0) scale(1.18);opacity:1}
+}
+@keyframes nxTypingIn{
+  from{opacity:0;transform:translate3d(0,8px,0) scale(.94)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+
+/* 5. Studio Voice-Note Recorder & Scrubbing Waveform Player */
+#cmic{
+  position:relative;
+  transition:transform 180ms var(--nx-spring);
+}
+#cmic.rec{
+  background:linear-gradient(135deg,#E11D48,#8B5CF6)!important;
+  transform:scale(1.14);
+}
+#cmic.rec::before,#cmic.rec::after{
+  content:"";
+  position:absolute;
+  inset:-5px;
+  border-radius:50%;
+  border:2px solid rgba(225,29,72,.65);
+  pointer-events:none;
+  animation:nxMicRing 1.3s var(--nx-spring) infinite;
+}
+#cmic.rec::after{
+  border-color:rgba(139,92,246,.55);
+  animation-delay:.5s;
+}
+#cmic.cancel{
+  background:#DC2626!important;
+  transform:scale(.95);
+}
+@keyframes nxMicRing{
+  0%{transform:scale(.92);opacity:.9}
+  100%{transform:scale(1.55);opacity:0}
+}
+.recbar{
+  background:linear-gradient(90deg,rgba(225,29,72,.16),rgba(11,6,18,.96) 38%,rgba(139,92,246,.14));
+  border-top:1px solid rgba(225,29,72,.28);
+  padding:9px 14px;
+  gap:10px;
+}
+.recbar .recdot{
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#E11D48;
+  box-shadow:0 0 10px #E11D48;
+  animation:nxMicDot 900ms ease-in-out infinite;
+}
+@keyframes nxMicDot{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:.45;transform:scale(.78)}
+}
+.recbar .rechint.canceling{
+  color:#FCA5A5;
+  font-weight:700;
+}
+
+.voice{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:linear-gradient(135deg,rgba(19,22,36,.95),rgba(11,6,18,.98));
+  border:1px solid rgba(139,92,246,.24);
+  border-radius:20px;
+  padding:7px 10px 7px 7px;
+  max-width:292px;
+  min-width:210px;
+}
+.msg.mine .voice{
+  background:linear-gradient(135deg,rgba(139,92,246,.28),rgba(225,29,72,.18));
+  border-color:rgba(167,139,250,.38);
+}
+.voice .vplay{
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:linear-gradient(135deg,#8B5CF6,#E11D48);
+  color:#fff;
+  flex:none;
+  transition:transform 140ms var(--nx-spring);
+}
+.voice .vplay:active{transform:scale(.9)}
+.voice .vwave{
+  flex:1;
+  min-width:86px;
+  height:28px;
+  display:flex;
+  align-items:center;
+  gap:2px;
+  cursor:pointer;
+  touch-action:none;
+  padding:2px 0;
+}
+.voice .vwave i{
+  flex:1;
+  min-width:2px;
+  border-radius:2px;
+  background:rgba(255,255,255,.26);
+  transition:background 100ms ease,transform 120ms var(--nx-spring);
+}
+.voice .vwave i.on{
+  background:linear-gradient(180deg,#C4B5FD,#E11D48);
+}
+.voice.playing .vwave i.on{
+  transform:scaleY(1.08);
+}
+.voice .vdur{
+  font-size:11.5px;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.voice .vspd{
+  flex:none;
+  font-size:11px;
+  font-weight:800;
+  padding:3px 7px;
+  border-radius:999px;
+  background:rgba(255,255,255,.09);
+  border:1px solid rgba(255,255,255,.14);
+  color:#E9D5FF;
+  cursor:pointer;
+  transition:transform 120ms var(--nx-spring),background 140ms;
+}
+.voice .vspd:active{transform:scale(.92)}
+.voice .vspd.fast{
+  background:rgba(225,29,72,.22);
+  border-color:rgba(225,29,72,.45);
+  color:#FECDD3;
+}
+
+/* Reduced Motion Guarantee */
+@media (prefers-reduced-motion:reduce){
+  .nx-ripple,.nx-wave-svg,.nx-wave-div svg,.nx-stagger,#main.tabin,.typing,.typing .dots i,#cmic.rec::before,#cmic.rec::after,.recbar .recdot{
+    animation:none!important;
+    transition:none!important;
+  }
+}
+
+.nx-wave-div{flex:none}
+#feed{scroll-snap-type:y proximity}
+.reel-card{scroll-snap-align:start}
+
+/* 6. Phase 3: Profile Instagram Badge & Inline Message Reactions */
+.nx-ig-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin-top:10px;
+  padding:6px 13px;
+  border-radius:999px;
+  background:linear-gradient(135deg,rgba(139,92,246,.22),rgba(225,29,72,.22));
+  border:1px solid rgba(225,29,72,.38);
+  color:#FCE7F3;
+  font-size:12.5px;
+  font-weight:700;
+  text-decoration:none;
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+.nx-ig-pill:active{transform:scale(.96)}
+
+.nx-react-bar{
+  display:flex;
+  justify-content:space-between;
+  gap:6px;
+  padding:8px 10px;
+  margin-bottom:10px;
+  border-radius:16px;
+  background:linear-gradient(135deg,rgba(139,92,246,.14),rgba(11,6,18,.96));
+  border:1px solid rgba(139,92,246,.24);
+}
+.nx-react-bar button{
+  flex:1;
+  height:40px;
+  border-radius:12px;
+  border:0;
+  background:rgba(255,255,255,.05);
+  font-size:20px;
+  cursor:pointer;
+  transition:transform 140ms var(--nx-spring),background 140ms;
+}
+.nx-react-bar button:active{transform:scale(1.22);background:rgba(225,29,72,.28)}
+.nx-reacts{
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+  margin-top:4px;
+}
+.nx-react-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:2px 8px;
+  border-radius:999px;
+  font-size:12px;
+  background:rgba(139,92,246,.18);
+  border:1px solid rgba(139,92,246,.32);
+  color:#E9D5FF;
+}
+
+/* 7. Phase 4: Android APK Download Center */
+.nx-apk-card{
+  margin-top:16px;
+  padding:14px 15px;
+  border-radius:20px;
+  background:linear-gradient(155deg,rgba(139,92,246,.16),rgba(11,6,18,.95) 55%,rgba(225,29,72,.14));
+  border:1px solid rgba(139,92,246,.3);
+  box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);
+  display:flex;
+  align-items:center;
+  gap:12px;
+  text-align:left;
+  width:100%;
+  cursor:pointer;
+  color:var(--text);
+}
+.nx-apk-ic{
+  width:44px;
+  height:44px;
+  border-radius:14px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:22px;
+  flex:none;
+  background:linear-gradient(135deg,#8B5CF6,#E11D48);
+  box-shadow:0 6px 18px rgba(225,29,72,.35);
+}
+.nx-apk-txt{flex:1;min-width:0}
+.nx-apk-txt b{display:block;font-size:14.5px}
+.nx-apk-txt small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.nx-apk-go{
+  flex:none;
+  padding:7px 12px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.16);
+  color:#fff;
+}
+.nx-apk-badges{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:10px 0 14px;
+}
+.nx-apk-badges span{
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:11.5px;
+  font-weight:700;
+  background:rgba(139,92,246,.16);
+  border:1px solid rgba(139,92,246,.28);
+  color:#E9D5FF;
+}
+.nx-apk-badges span.red{
+  background:rgba(225,29,72,.16);
+  border-color:rgba(225,29,72,.32);
+  color:#FECDD3;
+}
+.nx-apk-steps{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin:14px 0;
+}
+.nx-apk-step{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  padding:10px 12px;
+  border-radius:14px;
+  background:rgba(7,7,13,.75);
+  border:1px solid rgba(255,255,255,.07);
+}
+.nx-apk-step i{
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  font-style:normal;
+  font-weight:800;
+  font-size:12px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  background:linear-gradient(135deg,#8B5CF6,#E11D48);
+  color:#fff;
+}
+.nx-apk-step b{display:block;font-size:13.5px}
+.nx-apk-step small{display:block;font-size:12px;color:var(--dim)}
+.nx-apk-dl{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:100%;
+  min-height:48px;
+  border-radius:14px;
+  font-weight:800;
+  font-size:15px;
+  text-decoration:none;
+  color:#fff;
+  background:linear-gradient(135deg,#8B5CF6,#E11D48);
+  box-shadow:0 10px 26px rgba(225,29,72,.32);
+}
+.nx-apk-fallback{
+  display:block;
+  text-align:center;
+  margin-top:8px;
+  font-size:12.5px;
+  color:#C4B5FD;
+  text-decoration:underline;
+}
+

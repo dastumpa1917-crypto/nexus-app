@@ -1,0 +1,17 @@
+{
+  "name": "nexus-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nexus by PARADOX — Obsidian Prism social chat & Android Capacitor wrapper",
+  "scripts": {
+    "build": "node build/build.mjs",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

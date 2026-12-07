@@ -11,32 +11,32 @@
   const AGE = { u15: 'Under 15', '15': '15', '16_17': '16–17', '18p': '18+', '': 'not set' };
   const css = document.createElement('style'); css.id = 'nx60css';
   css.textContent = `
-  .nx60-b{padding:10px 12px 90px;overflow-y:auto;flex:1}
-  .nx60-tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--line,#2b2d31);scrollbar-width:none}
+  .nx60-b{padding:10px 12px 90px;overflow-y:auto;flex:1;background:linear-gradient(180deg,#0B0612,#07070d)}
+  .nx60-tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid rgba(139,92,246,.2);background:#07070d;scrollbar-width:none}
   .nx60-tabs::-webkit-scrollbar{display:none}
-  .nx60-tabs button{flex:0 0 auto;border:0;border-radius:18px;padding:8px 13px;background:var(--bg2,#2b2d31);color:var(--text,#fff);font-weight:600;font-size:13px}
-  .nx60-tabs button.on{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff}
-  .nx60-card{background:var(--bg2,#2b2d31);border-radius:14px;padding:12px;margin:10px 0}
+  .nx60-tabs button{flex:0 0 auto;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:8px 13px;background:#0B0612;color:var(--text,#fff);font-weight:600;font-size:13px;transition:transform 140ms}
+  .nx60-tabs button.on{background:linear-gradient(135deg,#8B5CF6,#E11D48);border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(139,92,246,.32)}
+  .nx60-card{background:linear-gradient(180deg,rgba(19,14,34,.92),rgba(11,6,18,.96));border:1px solid rgba(139,92,246,.2);border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 12px 28px rgba(0,0,0,.4)}
   .nx60-card h4{margin:0 0 8px;font-size:15px}
   .nx60-card .sub{color:var(--dim,#aaa);font-size:12.5px;margin:0 0 8px}
   .nx60-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.06)}
   .nx60-row:first-of-type{border-top:0}
   .nx60-row .g{flex:1;min-width:0}
   .nx60-row small{display:block;color:var(--dim,#aaa);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
-  .nx60-num{width:84px;padding:7px 8px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--bg,#1e1f22);color:var(--text,#fff);font-size:14px}
-  .nx60-sw{position:relative;width:46px;height:26px;flex:0 0 46px;border-radius:13px;border:0;background:#4e5058;transition:.2s}
+  .nx60-num{width:84px;padding:7px 8px;border-radius:9px;border:1px solid rgba(139,92,246,.28);background:#07070d;color:var(--text,#fff);font-size:14px}
+  .nx60-sw{position:relative;width:46px;height:26px;flex:0 0 46px;border-radius:13px;border:0;background:#262038;transition:.2s}
   .nx60-sw:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
-  .nx60-sw.on{background:#23a55a}.nx60-sw.on:after{left:23px}
-  .nx60-lock{border:1.5px dashed #f59e0b;background:rgba(245,158,11,.08)}
+  .nx60-sw.on{background:linear-gradient(135deg,#8B5CF6,#E11D48)}.nx60-sw.on:after{left:23px}
+  .nx60-lock{border:1.5px dashed #E11D48;background:rgba(225,29,72,.08)}
   .nx60-lock li{margin:6px 0;font-size:13px}
   .nx60-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .nx60-st{background:var(--bg2,#2b2d31);border-radius:14px;padding:14px 12px}
+  .nx60-st{background:linear-gradient(160deg,rgba(139,92,246,.14),rgba(11,6,18,.96));border:1px solid rgba(139,92,246,.22);border-radius:16px;padding:14px 12px}
   .nx60-st b{display:block;font-size:24px}.nx60-st small{color:var(--dim,#aaa)}
   .nx60-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .nx60-btns .btn{flex:1 1 45%;min-width:130px;padding:10px 8px;font-size:13px}
   .nx60-tag{display:inline-block;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:700;margin-left:4px;background:#4e5058;color:#fff}
-  .nx60-tag.r{background:#da373c}.nx60-tag.g{background:#23a55a}.nx60-tag.y{background:#f0b232;color:#111}
-  .nx60-maint{position:fixed;inset:0;z-index:9999;background:#111214;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+  .nx60-tag.r{background:#E11D48}.nx60-tag.g{background:#23a55a}.nx60-tag.y{background:#f0b232;color:#111}
+  .nx60-maint{position:fixed;inset:0;z-index:9999;background:#07070d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
   .nx60-maint b{font-size:22px;margin:12px 0 6px}
   .nx60-offit{opacity:.45;position:relative}.nx60-offit:after{content:'Not for sale';position:absolute;top:6px;right:6px;background:#da373c;color:#fff;font-size:10px;border-radius:6px;padding:1px 5px}
   .nx60-help{margin:10px 12px;padding:12px;border-radius:12px;background:rgba(88,101,242,.15);font-size:13.5px;white-space:pre-wrap}

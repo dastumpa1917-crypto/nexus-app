@@ -10,8 +10,8 @@
     if (Notification.permission !== 'granted') return false;
     busy = true;
     try {
-      let reg = await navigator.serviceWorker.getRegistration('/');
-      if (!reg) reg = await navigator.serviceWorker.register('/sw.js');
+      let reg = await navigator.serviceWorker.getRegistration('./');
+      if (!reg) reg = await navigator.serviceWorker.register('sw.js');
       reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
       const { key } = await api('/wp/key');
