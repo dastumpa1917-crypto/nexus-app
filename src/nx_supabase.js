@@ -1132,24 +1132,6 @@
     if (typeof RT !== 'undefined') RT.up = false;
   }
 
-  async function googleSignIn() {
-    if (!sb) throw new Error('Supabase client unavailable');
-    try {
-      const res = await fetch(SUPABASE_URL + '/auth/v1/settings', { cache: 'no-store', headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
-      if (res.ok) {
-        const cfg = await res.json();
-        if (!cfg?.external?.google) {
-          throw new Error('Google Sign-In is turned off in Supabase yet. Turn on Authentication -> Providers -> Google in Supabase Dashboard.');
-        }
-      }
-    } catch (e) {
-      if (e && /turned off in Supabase/i.test(e.message)) throw e;
-    }
-    const redirectTo = window.location.href.split('#')[0].split('?')[0];
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
-    if (error) throw new Error(error.message);
-  }
-
   window.NXSB = {
     url: SUPABASE_URL,
     key: SUPABASE_PUBLISHABLE_KEY,
@@ -1159,8 +1141,7 @@
     parseVideoUrl,
     request,
     startRealtime,
-    stopRealtime,
-    googleSignIn
+    stopRealtime
   };
   window.nxCompressWebP = compressWebP;
   window.nxParseVideoUrl = parseVideoUrl;

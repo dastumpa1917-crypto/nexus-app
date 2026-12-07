@@ -266,9 +266,8 @@ function renderAuth(mode = 'login') {
       <div class="err" id="aerr" role="alert"></div>
       <button class="btn full" type="submit">${mode === 'login' ? 'Log In' : 'Create Account'}</button>
       ${mode === 'login' ? `<button type="button" class="rc-forgot${(S.rcFails || 0) >= 2 ? ' rc-big' : ''}" id="rcforgot">${(S.rcFails || 0) >= 2 ? '🔑 Forgot password? Reset it here' : 'Forgot password?'}</button>` : ''}
-      <div id="gbox"><div class="orline"><span>or</span></div><button type="button" class="btn sec full" id="gauth" style="margin-top:0">G &nbsp;Continue with Google</button></div>
     </form>
-    <p class="note">${mode === 'signup' ? 'Under-18 and 18+ spaces stay separated. Friends add you with your friend code. 🔒' : 'New here? Tap Sign Up or continue with Google.'}</p></div>`;
+    <p class="note">${mode === 'signup' ? 'Under-18 and 18+ spaces stay separated. Friends add you with your friend code. 🔒' : 'New here? Tap Sign Up to create an account.'}</p></div>`;
   app.querySelectorAll('.seg button[data-m]').forEach(b => b.onclick = () => renderAuth(b.dataset.m));
   app.querySelectorAll('#ageseg button').forEach(b => b.onclick = () => { ageGroup = b.dataset.ag; app.querySelectorAll('#ageseg button').forEach(x => x.classList.toggle('on', x === b)); });
   app.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? '🙈' : '👁️'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); });
@@ -303,23 +302,12 @@ function renderAuth(mode = 'login') {
     finally { S._manualAuth = false; }
   };
   const rcf = $('#rcforgot'); if (rcf) rcf.onclick = () => { if (window.rcForgotSheet) rcForgotSheet($('#un').value.trim()); else toast('Use your account email to reset password'); };
-  setupGoogle();
   if (S.banMsg) { const e = $('#aerr'); if (e) e.innerHTML = '⛔ ' + esc(S.banMsg); S.banMsg = ''; }
 }
 function afterLogin(d, isNew) {
   S.token = d.token; localStorage.setItem('nx_token', d.token); S.me = d.me; S.tab = 'chat'; S.rail = 'home'; apkToken(d.token);
   renderShell(); startLoop(); setTimeout(maybeAskMediaPerms, 6000);
   if (isNew) setTimeout(welcomeSheet, 400); else setTimeout(async () => { try { S.discoverFlag = (await api('/me')).discover; maybeDiscoverPrompt(); } catch {} }, 600);
-}
-function setupGoogle() {
-  const gbtn = $('#gauth');
-  if (!gbtn || !window.NXSB?.googleSignIn) return;
-  gbtn.onclick = async () => {
-    gbtn.disabled = true;
-    gbtn.textContent = 'Connecting to Google…';
-    try { await window.NXSB.googleSignIn(); }
-    catch (x) { const e = $('#aerr'); if (e) e.textContent = x.message; gbtn.disabled = false; gbtn.textContent = 'G  Continue with Google'; }
-  };
 }
 function welcomeSheet() {
   sheet(`<h2>Welcome to Nexus, ${esc(S.me.display_name)}! 🎉</h2>
@@ -1817,8 +1805,7 @@ async function eldersPanel() {
     } else if (tab === 'ow') {
       body = !stats ? SKEL : `<h4 class="mh">📊 App stats</h4><div class="sgrid">${statBox(stats.users, 'Users')}${statBox(stats.active_24h, 'Active today')}${statBox(stats.new_24h, 'New today')}${statBox(stats.photos, 'Media posts')}${statBox(stats.videos + stats.shorts, 'Videos + shorts')}${statBox(stats.messages, 'Messages')}${statBox(stats.servers, 'Servers')}${statBox(stats.reports_open, 'Open reports')}${statBox(stats.reports_total, 'All reports')}${statBox(stats.suspended, 'Suspended')}${statBox(stats.banned_n, 'Banned')}${statBox(stats.elders, 'Elders')}</div>
         <h4 class="mh">📢 Announcement for everyone</h4><div class="pcard"><textarea class="in" id="anntext" rows="3" maxlength="300" placeholder="Write a message every user will see at the top">${esc(S.ann?.text || '')}</textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" id="annpost">📢 Post</button>${S.ann ? '<button class="btn sm sec" id="annclear">Remove</button>' : ''}</div></div>
-        <h4 class="mh">🛡️ Elders</h4><div class="mgroup">${staff.filter(u => u.role === 'elder').map(userRow).join('') || '<div class="empty" style="padding:14px">No Elders yet. Go to Users, search someone and tap “Make Elder”.</div>'}</div>
-        <h4 class="mh">🔑 Google sign-in</h4><div class="pcard"><p class="sub">Paste the OAuth Web client ID from Google Cloud Console. Empty = no Google button.</p><input class="in" id="gcid" placeholder="1234-abc.apps.googleusercontent.com" value="${esc(d?.google_client_id || '')}"><div class="err" id="gerr"></div><button class="btn sm" id="gsave">Save</button></div>${rcMailCardHtml()}`;
+        <h4 class="mh">🛡️ Elders</h4><div class="mgroup">${staff.filter(u => u.role === 'elder').map(userRow).join('') || '<div class="empty" style="padding:14px">No Elders yet. Go to Users, search someone and tap “Make Elder”.</div>'}</div>${rcMailCardHtml()}`;
     } else if (tab === 'lg') {
       const ACT = { warn: '⚠️ warned', suspend: '⛔ suspended', unsuspend: '✅ unsuspended', ban: '🔨 banned', unban: '✅ unbanned', make_elder: '🛡️ made Elder', remove_elder: '➖ removed Elder', verify: '✔ verified', unverify: '✖ removed tick from', announce: '📢 posted announcement', clear_announcement: '📢 removed announcement', remove_message: '🗑 removed a message of', remove_post: '🗑 removed a post of', remove_comment: '🗑 removed a comment of', remove_server: '🗑 deleted a server of', remove_channel: '🗑 deleted a channel', close_report: '✓ closed a report', reopen_report: '↩ reopened a report', reset_code: '🔑 made a reset code for', password_reset: '🔑 reset their password' };
       body = !log ? SKEL : log.length ? `<div class="mgroup">${log.map(l => `<div class="mlog"><div><b>@${esc(l.actor_name || '?')}</b>${l.actor_role === 'owner' ? ' 👑' : l.actor_role === 'elder' ? ' 🛡️' : ''} ${ACT[l.action] || esc(l.action)} ${l.target_name ? '<b>@' + esc(l.target_name) + '</b>' : ''}</div>${l.detail ? `<small>${esc(l.detail)}</small>` : ''}<small class="dim">${esc(timeLong(l.created_at))}</small></div>`).join('')}</div>` : '<div class="empty">No actions yet.</div>';
@@ -1839,7 +1826,6 @@ async function eldersPanel() {
     const ap = $('#annpost', scr); if (ap) ap.onclick = async () => { try { await api('/mod/announce', { body: { text: $('#anntext', scr).value } }); toast('Announcement posted 📢'); await sync(true); load(); } catch (x) { toast(x.message); } };
     const ac = $('#annclear', scr); if (ac) ac.onclick = async () => { try { await api('/mod/announce', { body: { text: '' } }); toast('Removed'); await sync(true); load(); } catch (x) { toast(x.message); } };
     if ($('#rcmail', scr)) rcWireMail(scr);
-    const gs = $('#gsave', scr); if (gs) gs.onclick = async () => { try { await api('/admin/config', { body: { google_client_id: $('#gcid', scr).value.trim() } }); S.gcfg = undefined; toast('Saved ✓'); } catch (x) { $('#gerr', scr).textContent = x.message; } };
   };
   draw(); load();
 }
