@@ -753,3 +753,41 @@ nav.bottom{
   .fab{right:28px;bottom:28px}
 }
 
+/* 13. Restored Media Hub (Feed + Reels + Media Chat Switcher) */
+.nx-med-head{gap:6px;flex-wrap:nowrap}
+.nx-med-seg{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:3px;
+  border-radius:999px;
+  background:rgba(11,6,18,.88);
+  border:1px solid rgba(139,92,246,.32);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.nx-med-seg button{
+  border:0;
+  background:transparent;
+  color:var(--muted,#a7a9be);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  padding:5px 10px;
+  border-radius:999px;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:transform 140ms ease,background 160ms ease,color 160ms ease;
+}
+.nx-med-seg button.on{
+  background:linear-gradient(135deg,#8B5CF6,#E11D48);
+  color:#fff;
+  box-shadow:0 4px 14px rgba(225,29,72,.35);
+}
+.nx-med-seg button:active{transform:scale(.95)}
+.nx-med-tab #feed{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.nx-med-tab .fab{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+@media (max-width:420px){
+  .nx-med-head .brandtxt{font-size:17px}
+  .nx-med-seg button{font-size:11.5px;padding:4px 8px}
+  .reel-frame{min-height:400px;width:calc(100% - 14px)}
+}

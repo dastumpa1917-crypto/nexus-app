@@ -200,7 +200,7 @@
 
   function mapReel(row, fallbackUser) {
     const profRaw = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-    const prof = profRaw ? mapProf(Object.assign({ id: row.user_id }, profRaw)) : (profByUuid.get(row.user_id) || fallbackUser || { id: 0, _uuid: row.user_id, username: 'user', display_name: 'Nexus User', avatar: 'p:1', role: 'user', verified: false });
+    const prof = profRaw ? mapProf(Object.assign({ id: row.user_id }, profRaw)) : (profByUuid.get(row.user_id) || fallbackUser || { id: 0, _uuid: row.user_id, username: 'paradox', display_name: 'PARADOX', avatar: 'p:1', role: 'user', verified: false });
     const parsed = parseReelUrl(row.original_url || ('https://www.instagram.com/reel/' + row.reel_code + '/'));
     const code = row.reel_code || (parsed ? parsed.code : '');
     const originalUrl = (row.original_url || '').split('?')[0] || ('https://www.instagram.com/reel/' + code + '/');
@@ -217,17 +217,21 @@
   }
 
   async function listReels() {
-    if (!sb) throw new Error('Supabase client unavailable');
-    await ensureMe();
-    const { data, error } = await sb
-      .from('media_reels')
-      .select('id,user_id,reel_code,original_url,caption,created_at,profiles(id,numeric_id,username,display_name,avatar,role,verified)')
-      .order('created_at', { ascending: false })
-      .limit(40);
-    if (error) throw new Error(error.message);
-    const missing = (data || []).filter(r => !r.profiles && !profByUuid.has(r.user_id)).map(r => r.user_id);
-    if (missing.length) await fetchProfilesByUuids(missing);
-    return (data || []).map(r => mapReel(r));
+    if (!sb) return [];
+    try {
+      await ensureMe();
+      const { data, error } = await sb
+        .from('media_reels')
+        .select('id,user_id,reel_code,original_url,caption,created_at,profiles(id,numeric_id,username,display_name,avatar,role,verified)')
+        .order('created_at', { ascending: false })
+        .limit(40);
+      if (error) return [];
+      const missing = (data || []).filter(r => !r.profiles && !profByUuid.has(r.user_id)).map(r => r.user_id);
+      if (missing.length) await fetchProfilesByUuids(missing);
+      return (data || []).map(r => mapReel(r));
+    } catch {
+      return [];
+    }
   }
 
   async function createReel(rawUrl, caption) {
@@ -294,7 +298,7 @@
   }
 
   function mapMediaPost(r, user, liked) {
-    let rawMedia = r.media || '';
+    let rawMedia = r.media == null ? '' : String(r.media);
     let images = [];
     if (typeof rawMedia === 'string' && rawMedia.startsWith('[')) {
       try {
@@ -306,21 +310,30 @@
     const media = images[0] || '';
     const isText = (!media && !!r.caption);
     const rawThumb = String(r.thumb || '').trim();
-    const isTagLike = rawThumb && !/^(https?:|data:|blob:)/i.test(rawThumb);
+    const repMatch = /^rep:(\d+)$/.exec(rawThumb);
+    const replyToId = repMatch ? Number(repMatch[1]) : 0;
+    const isTagLike = !replyToId && rawThumb && !/^(https?:|data:|blob:)/i.test(rawThumb);
+    const joinedProf = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
+    const resolvedUser = joinedProf
+      ? mapProf(Object.assign({ id: r.user_id }, joinedProf))
+      : (user || profByUuid.get(r.user_id) || { id: 0, _uuid: r.user_id, username: 'paradox', display_name: 'PARADOX', avatar: 'p:1', role: 'user', verified: false });
+    const detectedReel = !isText && (r.kind === 'reel' || !!parseReelUrl(media) || !!parseVideoUrl(media)?.isYouTube || /\.(mp4|webm|mov)(\?|$)/i.test(media));
     return {
       id: Number(r.id),
-      kind: isText ? 'text' : (r.kind || 'photo'),
+      user_uuid: r.user_id,
+      kind: isText ? 'text' : (detectedReel ? 'reel' : (r.kind || 'photo')),
       media,
       images: isText ? [] : images,
-      thumb: isText || isTagLike ? '' : rawThumb,
-      tag: isText ? (rawThumb || 'p') : (isTagLike ? rawThumb.replace(/^#/, '') : ''),
+      thumb: isText || isTagLike || replyToId ? '' : rawThumb,
+      tag: isText ? (replyToId ? '' : rawThumb) : (isTagLike ? rawThumb.replace(/^#/, '') : ''),
       caption: r.caption || '',
       visibility: r.visibility === 'public' ? 'public' : 'friends',
       likes: r.likes_count || 0,
       comments: r.comments_count || 0,
       liked: !!liked,
+      _replyToId: replyToId || 0,
       created_at: Date.parse(r.created_at),
-      user
+      user: resolvedUser
     };
   }
 
@@ -1186,10 +1199,17 @@
     if (cleanPath === '/feed') {
       const beforeId = Number(params.get('before') || 0);
       const scope = params.get('scope') || 'all';
-      let q = sb.from('media_posts').select('*').eq('age_group', meRow.age_group).order('id', { ascending: false }).limit(80);
-      if (beforeId > 0) q = q.lt('id', beforeId);
-      const [feedRes, frUuids, blkSet] = await Promise.all([q, myFriendUuids(), myBlockUuids()]);
-      if (feedRes.error) throw new Error(feedRes.error.message);
+      const buildQuery = withJoin => {
+        const sel = withJoin ? '*, profiles(id,numeric_id,username,display_name,avatar,role,verified)' : '*';
+        let q = sb.from('media_posts').select(sel).eq('age_group', meRow.age_group).order('id', { ascending: false }).limit(80);
+        if (beforeId > 0) q = q.lt('id', beforeId);
+        return q;
+      };
+      let [feedRes, frUuids, blkSet] = await Promise.all([buildQuery(true), myFriendUuids(), myBlockUuids()]);
+      if (feedRes.error) {
+        feedRes = await buildQuery(false);
+        if (feedRes.error) throw new Error(feedRes.error.message);
+      }
       const friendSet = new Set(frUuids);
       const visible = (feedRes.data || []).filter(r => {
         if (blkSet.has(r.user_id)) return false;
@@ -1200,12 +1220,28 @@
         return true;
       }).slice(0, 50);
       const ids = visible.map(r => r.id);
+      const missingProfiles = visible.filter(r => !r.profiles).map(r => r.user_id);
       const [_, lkRes] = await Promise.all([
-        fetchProfilesByUuids(visible.map(r => r.user_id)),
+        missingProfiles.length ? fetchProfilesByUuids(missingProfiles) : Promise.resolve(),
         ids.length ? sb.from('post_likes').select('post_id').eq('user_id', meRow.id).in('post_id', ids) : Promise.resolve({ data: [] })
       ]);
       const likedSet = new Set((lkRes.data || []).map(x => Number(x.post_id)));
-      const posts = visible.map(r => mapMediaPost(r, profByUuid.get(r.user_id) || me, likedSet.has(Number(r.id))));
+      const posts = visible.map(r => mapMediaPost(r, profByUuid.get(r.user_id), likedSet.has(Number(r.id))));
+      // Hydrate quoted Media Chat replies
+      const byId = new Map(posts.map(p => [p.id, p]));
+      const needParents = [...new Set(posts.map(p => p._replyToId).filter(id => id && !byId.has(id)))];
+      if (needParents.length) {
+        const { data: pRows } = await sb.from('media_posts').select('*').in('id', needParents);
+        await fetchProfilesByUuids((pRows || []).map(r => r.user_id));
+        (pRows || []).forEach(r => byId.set(Number(r.id), mapMediaPost(r, profByUuid.get(r.user_id), false)));
+      }
+      posts.forEach(p => {
+        if (!p._replyToId) return;
+        const t = byId.get(p._replyToId);
+        p.reply = t
+          ? { id: t.id, kind: t.kind, media: t.media, thumb: t.thumb, n: (t.images || []).length || 1, caption: t.caption, tag: t.tag, user: t.user }
+          : { id: p._replyToId, gone: true };
+      });
       return { posts };
     }
 
@@ -1237,20 +1273,34 @@
       const isText = body.kind === 'text';
       const mediaVal = isText
         ? ''
-        : (imgs.length > 1 ? JSON.stringify(imgs) : String(body.media != null ? body.media : (imgs[0] || '')));
+        : (imgs.length > 1 ? JSON.stringify(imgs) : String(body.media != null ? body.media : (imgs[0] || '')).trim());
+      const capVal = String(body.caption || '').slice(0, 1000);
+      if (!mediaVal && !capVal.trim()) throw new Error('Write a message or attach media first');
       const cleanTag = String(body.tag || '').trim().replace(/^#/, '').slice(0, 32);
-      const thumbVal = isText ? String(body.bg || 'p') : (cleanTag || String(body.thumb || ''));
-      const { data: ins, error } = await sb.from('media_posts').insert({
+      const replyId = body.reply_to ? Number(body.reply_to) : 0;
+      const thumbVal = isText
+        ? (replyId ? ('rep:' + replyId) : String(body.bg || ''))
+        : (cleanTag || String(body.thumb || ''));
+      const postKind = body.kind === 'reel' || parseReelUrl(mediaVal) || parseVideoUrl(mediaVal)?.isYouTube || /\.(mp4|webm|mov)(\?|$)/i.test(mediaVal)
+        ? 'reel'
+        : 'photo';
+      const rowPayload = {
         user_id: meRow.id,
-        kind: body.kind === 'reel' ? 'reel' : 'photo',
-        media: mediaVal,
+        kind: postKind,
+        media: mediaVal || null,
         thumb: thumbVal,
-        caption: String(body.caption || '').slice(0, 1000),
+        caption: capVal,
         visibility: body.visibility === 'public' ? 'public' : 'friends',
         age_group: meRow.age_group
-      }).select('*').single();
+      };
+      let { data: ins, error } = await sb.from('media_posts').insert(rowPayload).select('*').single();
+      if (error && /not-null|null value/i.test(error.message || '')) {
+        const retry = await sb.from('media_posts').insert({ ...rowPayload, media: '' }).select('*').single();
+        ins = retry.data;
+        error = retry.error;
+      }
       if (error) throw new Error(error.message);
-      return { id: Number(ins.id) };
+      return { id: Number(ins.id), post: mapMediaPost(ins, me, false) };
     }
 
     if (cleanPath.startsWith('/post/') && cleanPath.endsWith('/like')) {
@@ -1328,7 +1378,7 @@
       ]);
       await fetchProfilesByUuids([...(rows || []).map(r => r.user_id), ...(postRow ? [postRow.user_id] : [])]);
       return {
-        post: postRow ? mapMediaPost(postRow, profByUuid.get(postRow.user_id) || me, false) : null,
+        post: postRow ? mapMediaPost(postRow, profByUuid.get(postRow.user_id), false) : null,
         comments: (rows || []).map(r => ({ id: Number(r.id), body: r.body, created_at: Date.parse(r.created_at), user: profByUuid.get(r.user_id) || me }))
       };
     }
@@ -1549,6 +1599,22 @@
       const isStaff = target && (target.role === 'owner' || target.role === 'elder');
       return { staff: !!isStaff, grp: target?.age_group === '18+' ? 'adult' : 'minor', can_reset: false };
     }
+    if (cleanPath === '/mod/remove') {
+      if (meRow.role !== 'owner' && meRow.role !== 'elder') throw new Error('Staff only');
+      const typ = String(body.type || ''), tid = Number(body.id || 0);
+      if (typ === 'post' && tid) {
+        if (tid >= 100000000) await sb.from('open_media_videos').delete().eq('id', tid - 100000000);
+        else await sb.from('media_posts').delete().eq('id', tid);
+      } else if (typ === 'comment' && tid) {
+        if (tid >= 100000000) await sb.from('video_comments').delete().eq('id', tid - 100000000);
+        else await sb.from('post_comments').delete().eq('id', tid);
+      } else if (typ === 'story' && tid) {
+        await sb.from('quickls').delete().eq('id', tid);
+      } else if (typ === 'server' && tid && meRow.role === 'owner') {
+        await sb.from('servers').delete().eq('id', tid);
+      }
+      return { ok: true };
+    }
 
     // Safe defaults for legacy auxiliary modules so UI tabs never console-error
     if (cleanPath === '/notifs') return { notifs: [], unread: 0 };
@@ -1589,10 +1655,18 @@
           onEvent('del', { id: Number(old.id), conv_id: Number(old.conv_id || old.channel_id) });
         }
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'media_reels' }, () => {
+        if (typeof S !== 'undefined' && S.tab === 'media' && typeof refreshMediaFeed === 'function') {
+          refreshMediaFeed();
+        }
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'media_posts' }, () => {
-        if (typeof S !== 'undefined') {
-          S.media && (S.media.posts = null);
-          if (S.tab === 'media' && typeof renderMediaTab === 'function') renderMediaTab(document.getElementById('main'));
+        if (typeof S === 'undefined') return;
+        if (S.tab === 'media') {
+          if (document.getElementById('mcwfeed') && typeof mcwLoad === 'function') mcwLoad(true);
+          else if (typeof refreshMediaFeed === 'function') refreshMediaFeed();
+        } else if (S.media) {
+          S.media.posts = null;
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'open_media_videos' }, () => {
