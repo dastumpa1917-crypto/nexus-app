@@ -1495,32 +1495,9 @@ async function renderDiscoverTab(m) {
   });
 }
 
-/* ---------- MEDIA CHAT (Photos, Text Cards, Replies, Public/Friends) ---------- */
+/* ---------- MEDIA CHAT (Chat + Upload Images only) ---------- */
 function mediaHeadHtml() {
-  const scope = (S.media && S.media.scope) || 'all';
-  return `<div class="phead nx-med-head">
-    <span class="grow brandtxt">Media Chat</span>
-    <button class="iconbtn" id="mctxt" aria-label="Text post" title="Styled text post"><span style="font-weight:900;font-size:16px;font-family:Space Grotesk,sans-serif">Aa</span></button>
-  </div>
-  <div class="chips" style="padding:4px 12px 6px;flex:none">
-    <button type="button" data-mscope="all" class="${scope === 'all' ? 'on' : ''}">All</button>
-    <button type="button" data-mscope="public" class="${scope === 'public' ? 'on' : ''}">🌍 Public</button>
-    <button type="button" data-mscope="friends" class="${scope === 'friends' ? 'on' : ''}">👥 Friends</button>
-  </div>`;
-}
-
-function wireMediaHead(m) {
-  const txtBtn = $('#mctxt', m);
-  if (txtBtn) txtBtn.onclick = typeof mcTextPost === 'function' ? mcTextPost : newTextPostFallback;
-  m.querySelectorAll('[data-mscope]').forEach(b => {
-    b.onclick = () => {
-      const next = b.dataset.mscope || 'all';
-      if (S.media.scope === next) return;
-      S.media.scope = next;
-      m.querySelectorAll('[data-mscope]').forEach(x => x.classList.toggle('on', x === b));
-      if (typeof mcwLoad === 'function') mcwLoad(false);
-    };
-  });
+  return `<div class="phead nx-med-head"><span class="grow brandtxt">Media Chat</span></div>`;
 }
 
 async function renderMediaTab(m) {
@@ -1528,68 +1505,22 @@ async function renderMediaTab(m) {
   if (!S.media) S.media = {};
   if (typeof window.mcwMount === 'function') {
     window.mcwMount(m, mediaHeadHtml());
-    wireMediaHead(m);
     return;
   }
-  const scope = S.media.scope || 'all';
   m.innerHTML = `<div class="tab nx-med-tab" style="position:relative">
     ${mediaHeadHtml()}
     <div class="scroll" id="postsFeed">${S.media.posts ? '' : SKEL}</div>
     <button class="fab" id="newpost" aria-label="Upload photos">${IC.plus}</button>
   </div>`;
-  wireMediaHead(m);
   $('#newpost').onclick = typeof mcNewPost === 'function' ? mcNewPost : newPostSheet;
   try {
-    S.media.posts = (await api('/feed?kind=mix&scope=' + encodeURIComponent(scope))).posts || [];
+    S.media.posts = (await api('/feed?kind=mix&scope=all')).posts || [];
   } catch (x) {
     const f = $('#postsFeed');
     if (f && !S.media.posts) f.innerHTML = `<div class="empty">${esc(x.message)}</div>`;
     return;
   }
   drawFeed();
-}
-
-function newTextPostFallback() {
-  if (typeof mcTextPost === 'function') return mcTextPost();
-  let vis = 'friends';
-  const v = sheet(`<h2>Text post</h2>
-    <textarea class="in" id="mctx" maxlength="1000" placeholder="Write a message…"></textarea>
-    <label class="f">Who can see it?</label><div class="seg"><button data-v="friends" class="on">👥 Friends only</button><button data-v="public">🌍 Everyone</button></div>
-    <div class="err" id="mcterr"></div><button class="btn full" id="mctgo">Post</button>`);
-  v.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vis = b.dataset.v; v.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); });
-  $('#mctgo', v).onclick = async () => {
-    const t = $('#mctx', v).value.trim(); if (!t) return ($('#mcterr', v).textContent = 'Write something first');
-    const btn = $('#mctgo', v); btn.disabled = true;
-    try { await api('/post', { body: { kind: 'text', caption: t, bg: 'p', visibility: vis } }); v.close(); toast('Posted! ✍️'); S.media.posts = null; if (S.tab === 'media') renderTab(); }
-    catch (x) { $('#mcterr', v).textContent = x.message; btn.disabled = false; }
-  };
-}
-
-function mediaReelRowCard(r) {
-  const mineOrOwner = Boolean(S.me && (S.me.role === 'owner' || (r.user_uuid && S.me._uuid && r.user_uuid === S.me._uuid) || (r.user?.id && r.user.id === S.me.id)));
-  const u = r.user || { id: 0, display_name: 'PARADOX', username: 'paradox', avatar: 'p:1' };
-  const extUrl = r.original_url || ('https://www.instagram.com/reel/' + encodeURIComponent(r.reel_code) + '/');
-  const embedUrl = r.embed_url || ('https://www.instagram.com/reel/' + encodeURIComponent(r.reel_code) + '/embed/captioned/');
-  return `<article class="reel-card" data-rid="${esc(String(r.id))}">
-    <header class="reel-head">
-      <div class="reel-author" data-ruser="${u.id || 0}">
-        ${avatar({ ...u, status: 'offline' }, 40, false)}
-        <div class="reel-meta">
-          <b>${esc(profLabel(u))}${rb(u)}</b>
-          <small>@${esc(u.username || 'paradox')} · ${fbDate(r.created_at)}</small>
-        </div>
-      </div>
-      ${mineOrOwner ? `<button type="button" class="iconbtn sm reel-del" data-rdel="${esc(String(r.id))}" aria-label="Delete reel" title="Delete reel">${IC.trash}</button>` : ''}
-    </header>
-    ${r.caption ? `<div class="reel-cap">${linkify(r.caption)}</div>` : ''}
-    <div class="reel-frame">
-      <iframe src="${esc(embedUrl)}" title="Instagram Reel ${esc(r.reel_code)}" loading="lazy" allowtransparency="true" allowfullscreen frameborder="0" scrolling="no" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>
-    </div>
-    <footer class="reel-foot">
-      <button type="button" class="reel-open-btn" data-rcopy="${esc(extUrl)}">🔗 Copy Link</button>
-      <a class="reel-open-btn" href="${esc(extUrl)}" target="_blank" rel="noopener noreferrer">Open on Instagram ↗</a>
-    </footer>
-  </article>`;
 }
 
 function postCard(p) {
@@ -1624,54 +1555,16 @@ function postCard(p) {
     <div class="fb-actions"><button data-like="${p.id}" class="${p.liked ? 'liked' : ''}" aria-label="Like">${p.liked ? IC.heartF : IC.heart}<span>${fmtNum(p.likes)}</span></button><button data-cm="${p.id}" aria-label="Comments">${IC.comment}<span>${fmtNum(p.comments)}</span></button><button data-shr="${p.id}" aria-label="Share">${IC.share}<span>Share</span></button>${!isText && p.media && !igReel && !(ytVid && ytVid.isYouTube) ? `<button data-dl="${esc(p.media)}" aria-label="Save media">${DLI}<span>Save</span></button>` : ''}</div></article>`;
 }
 
-function drawFeed(forceReels) {
-  const rf = $('#reelsFeed'), pf = $('#postsFeed');
-  if (!rf && !pf) return;
-  const reels = Array.isArray(S.media?.reels) ? S.media.reels : [];
-  const posts = Array.isArray(S.media?.posts) ? S.media.posts : null;
-
-  if (rf) {
-    const sig = reels.map(r => String(r.id)).join(',');
-    if (forceReels || rf.dataset.sig !== sig) {
-      rf.dataset.sig = sig;
-      rf.innerHTML = reels.length ? reels.map(mediaReelRowCard).join('') : '';
-      rf.querySelectorAll('[data-rdel]').forEach(b => {
-        b.onclick = async () => {
-          if (!(await NXUI.confirm('Delete this Reel?'))) return;
-          b.disabled = true;
-          try {
-            await window.NXSB.deleteReel(b.dataset.rdel);
-            S.media.reels = (S.media.reels || []).filter(x => String(x.id) !== String(b.dataset.rdel));
-            toast('Reel deleted');
-            drawFeed(true);
-          } catch (x) {
-            toast(x.message || 'Could not delete Reel');
-            b.disabled = false;
-          }
-        };
-      });
-      rf.querySelectorAll('[data-rcopy]').forEach(b => { b.onclick = () => copy(b.dataset.rcopy); });
-      rf.querySelectorAll('[data-ruser]').forEach(el => { el.onclick = () => { const uid = +el.dataset.ruser; if (uid) profileSheet(uid); }; });
-    }
+function drawFeed() {
+  const pf = $('#postsFeed');
+  if (!pf || !S.media?.posts) return;
+  const posts = S.media.posts;
+  if (!posts.length) {
+    pf.innerHTML = `<div class="empty"><div class="big">💬</div>No messages yet.<br>Send a message or tap <b>+</b> to upload photos!</div><div style="height:96px"></div>`;
+    return;
   }
-
-  if (pf && posts !== null) {
-    if (!posts.length && !reels.length) {
-      pf.innerHTML = `<div class="empty"><div class="big">📸</div>No posts yet.<br>Tap <b>+</b> to upload photos, share a Reel/text post, or open <b>💬 Chat</b>!</div><div style="height:96px"></div>`;
-      return;
-    }
-    if (!posts.length) {
-      pf.innerHTML = '<div style="height:96px"></div>';
-      return;
-    }
-    if (S.media.grid) {
-      pf.innerHTML = `<div class="pgrid" id="feed">${posts.map(p => `<button data-ph="${p.id}" aria-label="Open post">${p.media && !p.kind?.includes('reel') ? `<img src="${esc(p.media)}" alt="" loading="lazy">` : (p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : `<div class="mc-tt mc-bg-${['p', 'o', 'b', 'g', 'd'].includes(p.tag) ? p.tag : 'p'}">${esc(String(p.caption || '🎬').slice(0, 80))}</div>`)}<span class="pglike">❤️ ${fmtNum(p.likes)}</span></button>`).join('')}</div><div style="height:96px"></div>`;
-      pf.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => openPostSheet(posts.find(p => p.id === +b.dataset.ph)));
-      return;
-    }
-    pf.innerHTML = posts.map(postCard).join('') + '<div style="height:96px"></div>';
-    bindPostActions(pf, posts, () => drawFeed());
-  }
+  pf.innerHTML = posts.map(postCard).join('') + '<div style="height:96px"></div>';
+  bindPostActions(pf, posts, drawFeed);
 }
 
 function bindPostActions(root, list, redraw) {
