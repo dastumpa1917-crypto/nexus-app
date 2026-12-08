@@ -687,6 +687,10 @@
       return { token: data.session.access_token, me };
     }
 
+    const authRedirectUrl = () => (typeof window !== 'undefined' && window.location && window.location.origin)
+      ? (window.location.origin + '/')
+      : 'https://paradox-nexus.is-a.dev/';
+
     if (cleanPath === '/signup') {
       const email = String(body.email || '').trim();
       const username = String(body.username || '').trim().toLowerCase();
@@ -698,7 +702,10 @@
       const { data, error } = await sb.auth.signUp({
         email,
         password: body.password || '',
-        options: { data: { username, display_name: (body.display_name || username).trim(), age_group: ageGroup } }
+        options: {
+          emailRedirectTo: authRedirectUrl(),
+          data: { username, display_name: (body.display_name || username).trim(), age_group: ageGroup }
+        }
       });
       if (error) throw new Error(error.message);
       if (!data.session) throw new Error('Account created! Check your email to confirm, then log in.');
@@ -1767,10 +1774,29 @@
     if (typeof RT !== 'undefined') RT.up = false;
   }
 
+  function getRedirectUrl() {
+    if (typeof window !== 'undefined' && window.location && window.location.origin) {
+      return window.location.origin + '/';
+    }
+    return 'https://paradox-nexus.is-a.dev/';
+  }
+
+  async function signInWithOAuth(provider, extraOptions) {
+    if (!sb) throw new Error('Supabase client failed to load');
+    const { data, error } = await sb.auth.signInWithOAuth({
+      provider: provider || 'google',
+      options: Object.assign({ redirectTo: getRedirectUrl() }, extraOptions || {})
+    });
+    if (error) throw new Error(error.message);
+    return data;
+  }
+
   window.NXSB = {
     url: SUPABASE_URL,
     key: SUPABASE_PUBLISHABLE_KEY,
     client: sb,
+    getRedirectUrl,
+    signInWithOAuth,
     ensureMe,
     updateCosmetics,
     profileById: id => profByNum.get(Number(id)) || null,

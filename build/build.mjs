@@ -1,9 +1,9 @@
-// Nexus production build (v44).
+// Nexus production build (v45).
 // Readable master copy: ../src   ->   shipped files: ../site (this is what gets published)
 // JS: terser (compress + mangle LOCAL names only; globals, property names and strings untouched; comments + console.debug stripped)
 // CSS: csso (no restructuring, just whitespace/comments/shorthand-safe minify)
 // HTML: html-minifier-terser (whitespace + comments), script/style ?v= replaced by a content hash so phones fetch the new files.
-// worker.js (server code), images, media, and static assets: copied unchanged.
+// worker.js (server code), CNAME, images, media, and static assets: copied unchanged.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -16,7 +16,7 @@ import { minify as htmlMin } from 'html-minifier-terser';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(HERE, '../src');
 const OUT = path.resolve(HERE, '../site');
-const COPY_AS_IS = new Set(['worker.js']);
+const COPY_AS_IS = new Set(['worker.js', 'CNAME', '.nojekyll']);
 
 function walk(dir, base = dir) {
   const out = [];
@@ -63,6 +63,11 @@ for (const rel of files) {
   }
   if (rel !== 'index.html') { fs.writeFileSync(dst, out); outBytes[rel] = out; }
   report.push({ rel, how, raw: raw.length, rawGz: gz(raw), out: out.length, outGz: gz(out) });
+}
+// Guarantee CNAME is preserved in deployed output on every build
+const cnameSrc = path.join(SRC, 'CNAME');
+if (fs.existsSync(cnameSrc)) {
+  fs.copyFileSync(cnameSrc, path.join(OUT, 'CNAME'));
 }
 // index.html last: point every local script/style at a content hash of the shipped file.
 {

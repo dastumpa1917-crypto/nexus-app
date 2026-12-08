@@ -10,8 +10,10 @@
     if (Notification.permission !== 'granted') return false;
     busy = true;
     try {
-      let reg = await navigator.serviceWorker.getRegistration('./');
-      if (!reg) reg = await navigator.serviceWorker.register('sw.js');
+      const baseScope = window.location.origin + (window.location.pathname.endsWith('/') ? window.location.pathname : window.location.pathname.replace(/[^/]*$/, ''));
+      const swUrl = new URL('sw.js', baseScope).href;
+      let reg = await navigator.serviceWorker.getRegistration(baseScope);
+      if (!reg) reg = await navigator.serviceWorker.register(swUrl, { scope: baseScope });
       reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
       const { key } = await api('/wp/key');
@@ -27,7 +29,7 @@
     finally { busy = false; }
   }
   async function nxwpOff() {
-    try { const reg = await navigator.serviceWorker.getRegistration('/'); const sub = reg && await reg.pushManager.getSubscription(); if (sub) { await api('/wp/unsub', { body: { endpoint: sub.endpoint } }).catch(() => {}); await sub.unsubscribe(); } } catch (e) {}
+    try { const baseScope = window.location.origin + (window.location.pathname.endsWith('/') ? window.location.pathname : window.location.pathname.replace(/[^/]*$/, '')); const reg = await navigator.serviceWorker.getRegistration(baseScope); const sub = reg && await reg.pushManager.getSubscription(); if (sub) { await api('/wp/unsub', { body: { endpoint: sub.endpoint } }).catch(() => {}); await sub.unsubscribe(); } } catch (e) {}
     localStorage.setItem('nxwp_on', '0');
   }
   async function nxwpEnable() {

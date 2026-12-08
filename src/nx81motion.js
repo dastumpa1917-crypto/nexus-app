@@ -167,7 +167,8 @@
   else scan();
 
   if ('serviceWorker' in navigator && window.isSecureContext && !window.NexusAndroid && !window.Capacitor) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    const swBase = window.location.origin + (window.location.pathname.endsWith('/') ? window.location.pathname : window.location.pathname.replace(/[^/]*$/, ''));
+    navigator.serviceWorker.register(new URL('sw.js', swBase).href, { scope: swBase }).catch(() => {});
   }
 
   window.NXMotion = { scan, mountAuthWave, staggerList };

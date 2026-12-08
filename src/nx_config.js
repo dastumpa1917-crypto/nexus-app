@@ -54,9 +54,10 @@
       moderator: { label: 'Moderator', icon: '\u26A1', color: '#22C55E' }
     },
 
-    // Collaborator metadata
+    // Collaborator & domain metadata
     collaboration: {
       repo: 'dastumpa1917-crypto/nexus-app',
+      domain: 'paradox-nexus.is-a.dev',
       editors: []
     }
   };

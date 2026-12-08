@@ -135,7 +135,8 @@ if (typeof maybeAskMediaPerms === 'function') {
 let nxpSwReg = null;
 function nxpSwReady() {
   if (nxpInApk() || !('serviceWorker' in navigator) || !window.isSecureContext) return Promise.resolve(null);
-  return navigator.serviceWorker.register('sw.js').then(r => (nxpSwReg = r)).catch(() => null);
+  const swBase = window.location.origin + (window.location.pathname.endsWith('/') ? window.location.pathname : window.location.pathname.replace(/[^/]*$/, ''));
+  return navigator.serviceWorker.register(new URL('sw.js', swBase).href, { scope: swBase }).then(r => (nxpSwReg = r)).catch(() => null);
 }
 const nxpNotifMap = {};
 function nxpNotify(n) {
