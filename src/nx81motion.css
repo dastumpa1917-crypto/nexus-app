@@ -543,12 +543,17 @@
 .nx-apk-pop .pop-txt small{display:block;font-size:11px;color:#C4B5FD;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nx-apk-pop .pop-dl{
   flex:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
   padding:8px 12px;
   border-radius:999px;
   border:0;
   font-size:12px;
   font-weight:800;
   color:#fff;
+  text-decoration:none;
   cursor:pointer;
   background:linear-gradient(135deg,#8B5CF6,#E11D48);
   box-shadow:0 6px 16px rgba(225,29,72,.35);

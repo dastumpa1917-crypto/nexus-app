@@ -1,6 +1,6 @@
 /* Nexus v2.6 — permissions step, call permission check, Android app download, browser notifications.
    Every global here starts with nxp (an earlier build broke calls through a name clash). */
-const NXP_APK = { v: '1.0.0', url: 'https://github.com/dastumpa1917-crypto/nexus-app/releases/latest/download/Nexus.apk' };
+const NXP_APK = { v: '1.0.0', url: 'https://github.com/dastumpa1917-crypto/nexus-app/releases/download/latest-apk/app-debug.apk' };
 const nxpIsAndroid = /Android/i.test(navigator.userAgent);
 function nxpInApk() { return /NexusApp/.test(navigator.userAgent) || !!window.NexusAndroid; }
 function nxpApkJson() { try { return JSON.parse(window.NexusAndroid.permissions()); } catch (e) { return null; } }
