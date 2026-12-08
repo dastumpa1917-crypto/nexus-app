@@ -817,6 +817,7 @@ function renderProfileTab(m) {
       <div class="badges">${badges.map(b => `<span class="bdg2" data-k="${esc(b[1])}" style="border-color:${b[2]}55;color:${b[2]}">${b[0]} ${b[1]}</span>`).join('')}</div>
       ${ig ? `<a class="nx-ig-pill" href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener noreferrer">📸 Instagram · @${esc(ig)} ↗</a>` : ''}
       <button class="btn full" data-x="edit" style="margin-top:14px">${sz(IC.edit, 18)} Edit Profile</button>
+      <button type="button" class="nxc-studio-promo" data-x="nxstore"><span class="ic">✨</span><span style="flex:1;min-width:0"><b style="display:block;font-size:14px">Motion Graphics Store</b><small style="color:#CBD5E1;display:block">30 animated Avatar Frames, Name Plates &amp; Profile FX</small></span><span class="chev">›</span></button>
       <div class="tabs2" style="margin:14px 0 4px"><button data-pt="main" class="${S.ptab === 'main' ? 'on' : ''}">Main</button><button data-pt="wish" class="${S.ptab === 'wish' ? 'on' : ''}">Wishlist</button></div>
       ${S.ptab === 'main' ? `
       <div class="pcard orbs"><span class="orb pbit">P</span><span style="flex:1"><small style="color:var(--dim);font-weight:700">Parabits Balance</small><br><b style="font-size:22px">0 Parabits</b></span><button class="iconbtn sm" data-x="orbs" aria-label="Parabits">${IC.dots}</button></div>
@@ -830,7 +831,8 @@ function renderProfileTab(m) {
   const on = (x, f) => m.querySelectorAll(`[data-x=${x}]`).forEach(b => b.onclick = f);
   on('status', statusSheet); on('edit', editProfileSheet); on('qr', myQRSheet); on('copy', () => copy(u.friend_code)); on('settings', settingsSheet);
   on('friends', () => { S.tab = 'friends'; renderTab(); });
-  on('orbs', () => toast('🪙 Parabits, Quests and Shop are coming soon!')); on('quests', () => toast('🏆 Quests are coming soon!')); on('shop', () => toast('🛍️ Shop is coming soon!')); on('boost', () => toast('🚀 Boost is coming soon!'));
+  on('nxstore', () => window.NXCosmetics && window.NXCosmetics.openStore());
+  on('orbs', () => toast('🪙 Parabits, Quests and Shop are coming soon!')); on('quests', () => toast('🏆 Quests are coming soon!')); on('shop', () => window.NXCosmetics ? window.NXCosmetics.openStore() : toast('🛍️ Shop is coming soon!')); on('boost', () => toast('🚀 Boost is coming soon!'));
   const papk = $('#profApk', m); if (papk) papk.onclick = openApkDownloadSheet;
   m.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { S.ptab = b.dataset.pt; renderProfileTab(m); });
   if (S.ptab === 'main') drawProfileContent();
@@ -871,6 +873,7 @@ function editProfileSheet() {
 function settingsSheet() {
   const v = sheet(`<h2>Settings</h2>
     <div class="mgroup"><button class="mitem" data-x="edit">${IC.edit}<span class="grow">Edit profile</span><span class="chev">›</span></button>
+      <button class="mitem" data-x="nxstore"><span style="font-size:18px">✨</span><span class="grow">Motion Graphics Store<br><small style="color:var(--dim)">Avatar Frames, Name Plates &amp; Profile FX</small></span><span class="chev">›</span></button>
       <button class="mitem" data-x="status">${IC.moon}<span class="grow">Set status</span><span class="chev">›</span></button>
       <button class="mitem" data-x="pw">${IC.lock}<span class="grow">Reset / change password</span><span class="chev">›</span></button>
       <button class="mitem" data-x="nxperm"><span style="font-size:18px">🎙️</span><span class="grow">Enable mic, camera & notifications<br><small style="color:var(--dim)">Needed for calls and alerts</small></span><span class="chev">›</span></button>
@@ -883,6 +886,7 @@ function settingsSheet() {
     <div class="mgroup"><button class="mitem danger" data-x="logout">${IC.out}<span class="grow">Log out</span></button><button class="mitem danger" data-x="logoutall">${IC.out}<span class="grow">Log out on all devices</span></button><button class="mitem danger" data-x="delacc">${IC.trash}<span class="grow">Delete account</span></button></div>`);
   const on = (x, f) => { v.querySelector(`[data-x=${x}]`).onclick = () => { v.close(); f(); }; };
   on('apk', openApkDownloadSheet);
+  on('nxstore', () => window.NXCosmetics && window.NXCosmetics.openStore());
   $('#sdisc', v).onchange = async e => { try { await api('/me', { body: { discoverable: e.target.checked } }); S.discoverFlag = e.target.checked ? 1 : 0; toast(e.target.checked ? 'You are visible in Discovery 🧭' : 'You are hidden from Discovery'); } catch (x) { toast(x.message); } };
   on('rcrec', () => rcRecoverySheet()); on('nxperm', () => { if (typeof nxpPermSheet === 'function') nxpPermSheet(); });
   on('edit', editProfileSheet); on('status', statusSheet); on('blocked', () => { S.tab = 'friends'; renderTab(); });

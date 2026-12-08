@@ -79,7 +79,7 @@
           ${it.song ? `<span class="nx72-song">♪ ${esc(it.song)}</span>` : ''}
         </span>
       </div>
-      <small>${it.mine ? 'Your note' : esc(u.display_name)}</small>
+      <small data-uid="${u.id}">${it.mine ? 'Your note' : esc(u.display_name)}</small>
     </div>`;
   }
   // the top row of the chat list: you first, then friends with a note or a story (at most 12)

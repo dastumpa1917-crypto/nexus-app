@@ -54,9 +54,9 @@
   N.html = function () {
     const mineS = N.latest(); const loaded = N.mine.data !== null;
     const own = !loaded ? `<div class="nx67-t nx67-add nx67-ghost" aria-hidden="true"><span class="nx67-plus">+</span><span class="nx67-n">…</span></div>`
-      : mineS ? `<button class="nx67-t nx67-own" data-own aria-label="Your snap"><span class="nx67-av">${avatar(S.me, 56, false, 'var(--bg)').replace(/data-pv=/g, 'data-nopv=')}</span><span class="nx67-n">Your snap</span><span class="nx67-k">👁 ${mineS.viewers.length}/${mineS.sent}</span></button>`
+      : mineS ? `<button class="nx67-t nx67-own" data-own aria-label="Your snap"><span class="nx67-av">${avatar(S.me, 56, false, 'var(--bg)').replace(/data-pv=/g, 'data-nopv=')}</span><span class="nx67-n" data-uid="${S.me.id}">Your snap</span><span class="nx67-k">👁 ${mineS.viewers.length}/${mineS.sent}</span></button>`
       : `<button class="nx67-t nx67-add" data-own aria-label="Add your snap pic"><span class="nx67-plus">+</span><span class="nx67-n">Add your snap pic</span></button>`;
-    const fr = inbox().map(s => `<button class="nx67-t nx67-fr" data-sid="${s.id}" aria-label="Snap from ${esc(s.user.display_name)}"><span class="nx67-av nx67-ring">${avatar({ ...s.user, status: 'offline' }, 56, false, 'var(--bg)').replace(/data-pv=/g, 'data-nopv=')}</span><span class="nx67-n">${esc(s.user.display_name)}</span><span class="nx67-k">Tap to see</span></button>`).join('');
+    const fr = inbox().map(s => `<button class="nx67-t nx67-fr" data-sid="${s.id}" aria-label="Snap from ${esc(s.user.display_name)}"><span class="nx67-av nx67-ring">${avatar({ ...s.user, status: 'offline' }, 56, false, 'var(--bg)').replace(/data-pv=/g, 'data-nopv=')}</span><span class="nx67-n" data-uid="${s.user.id}">${esc(s.user.display_name)}</span><span class="nx67-k">Tap to see</span></button>`).join('');
     return `<div class="nx67" data-nx67><div class="nx67-h">Everyone's Snap-shots</div><div class="nx67-row">${own}${fr}</div></div>`;
   };
   N.bind = function (root) {

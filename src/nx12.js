@@ -105,8 +105,9 @@ function mcwBody(p) {
 
 function mcwMsg(p) {
   const mine = S.me && p.user && p.user.id === S.me.id;
+  const uid = (p.user && p.user.id) || (mine && S.me ? S.me.id : 0);
   return `<div class="mcw-m ${mine ? 'mine' : ''}" data-mid="${p.id}"><span class="mcw-sw">↩️</span>${avatar({ ...p.user, status: 'offline' }, 32, false)}<div class="mcw-b">
-    <div class="mcw-nm">${mine ? 'You' : esc(mcwName(p.user)) + rb(p.user)}<small>${p.visibility === 'public' ? '🌍' : '👥'}</small></div>
+    <div class="mcw-nm"><span class="nx-mcw-author" data-uid="${uid}">${mine ? 'You' : esc(mcwName(p.user))}</span>${mine ? '' : rb(p.user)}<small>${p.visibility === 'public' ? '🌍' : '👥'}</small></div>
     ${mcwBody(p)}
     <div class="mcw-ft"><button data-like="${p.id}" class="${p.liked ? 'liked' : ''}" aria-label="Like">${p.liked ? IC.heartF : IC.heart}<span>${p.likes ? fmtNum(p.likes) : ''}</span></button><button class="mcw-cmb" data-cm="${p.id}" aria-label="Comments">💬<span>${fmtNum(p.comments || 0)}</span></button><button data-mcwrep="${p.id}" aria-label="Reply">↩️</button>${p.media && p.kind !== 'text' ? `<button data-dl="${esc(p.media)}" aria-label="Save">⬇️</button>` : ''}<span class="sp"></span><small>${mcwTime(p.created_at)}</small><button data-pmenu="${p.id}" aria-label="More">${IC.dots}</button></div>
   </div></div>`;

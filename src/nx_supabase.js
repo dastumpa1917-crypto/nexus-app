@@ -20,8 +20,24 @@
   let meRow = null;
   const myChKey = () => 'nx_my_channel_' + (meRow ? meRow.id : 'anon');
 
+  function parseCosmeticsObj(row, fallbackMeta) {
+    let base = {};
+    const raw = row && row.cosmetics;
+    if (raw && typeof raw === 'object') base = { ...raw };
+    else if (typeof raw === 'string' && raw.trim().startsWith('{')) {
+      try { base = JSON.parse(raw); } catch {}
+    }
+    const metaCos = (fallbackMeta && typeof fallbackMeta === 'object') ? fallbackMeta : {};
+    return {
+      avatar_frame: String((row && row.avatar_frame) || base.avatar_frame || metaCos.avatar_frame || ''),
+      name_plate: String((row && row.name_plate) || base.name_plate || metaCos.name_plate || ''),
+      profile_effect: String((row && row.profile_effect) || base.profile_effect || metaCos.profile_effect || '')
+    };
+  }
+
   function mapProf(row) {
     if (!row) return null;
+    const cos = parseCosmeticsObj(row, row._metaCosmetics);
     const p = {
       id: Number(row.numeric_id),
       _uuid: row.id,
@@ -37,6 +53,10 @@
       discoverable: row.discoverable ? 1 : 0,
       role: row.role || 'user',
       verified: !!row.verified,
+      avatar_frame: cos.avatar_frame,
+      name_plate: cos.name_plate,
+      profile_effect: cos.profile_effect,
+      cosmetics: cos,
       last_seen: row.last_seen ? Date.parse(row.last_seen) : Date.now(),
       created_at: row.created_at ? Date.parse(row.created_at) : Date.now()
     };
@@ -102,6 +122,7 @@
       }
     }
     if (!data) throw new Error(error?.message || 'Could not load your profile. Make sure the Supabase SQL schema is applied.');
+    if (u.user_metadata && u.user_metadata.nx_cosmetics) data._metaCosmetics = u.user_metadata.nx_cosmetics;
     meRow = data;
     return mapProf(data);
   }
@@ -734,10 +755,22 @@
       if (body.status !== undefined) patch.status = String(body.status);
       if (body.discoverable !== undefined) patch.discoverable = !!body.discoverable;
       if (body.age_group === 'u18' || body.age_group === '18+') patch.age_group = body.age_group;
+      if (body.cosmetics && typeof body.cosmetics === 'object') {
+        const nextCos = parseCosmeticsObj({ ...meRow, cosmetics: body.cosmetics });
+        if ('avatar_frame' in meRow) patch.avatar_frame = nextCos.avatar_frame;
+        if ('name_plate' in meRow) patch.name_plate = nextCos.name_plate;
+        if ('profile_effect' in meRow) patch.profile_effect = nextCos.profile_effect;
+        if ('cosmetics' in meRow) patch.cosmetics = nextCos;
+      }
       const { data, error } = await sb.from('profiles').update(patch).eq('id', meRow.id).select('*').single();
       if (error) throw new Error(error.message);
       meRow = data;
       return { me: mapProf(data), discover: data.discoverable ? 1 : 0 };
+    }
+
+    if (cleanPath === '/cosmetics/equip') {
+      const next = await updateCosmetics(body || {});
+      return { ok: true, cosmetics: next, me: typeof S !== 'undefined' ? S.me : mapProf(meRow) };
     }
 
     if (cleanPath === '/sync') return await buildSync();
@@ -1614,6 +1647,44 @@
     return { ok: true };
   }
 
+  async function updateCosmetics(input) {
+    if (!sb || !meRow) {
+      await ensureMe().catch(() => null);
+    }
+    if (!meRow) return { avatar_frame: '', name_plate: '', profile_effect: '' };
+    const cur = parseCosmeticsObj(meRow, meRow._metaCosmetics);
+    const next = {
+      avatar_frame: input.avatar_frame !== undefined ? String(input.avatar_frame || '') : cur.avatar_frame,
+      name_plate: input.name_plate !== undefined ? String(input.name_plate || '') : cur.name_plate,
+      profile_effect: input.profile_effect !== undefined ? String(input.profile_effect || '') : cur.profile_effect
+    };
+    meRow._metaCosmetics = next;
+    const patch = {};
+    if ('avatar_frame' in meRow) patch.avatar_frame = next.avatar_frame;
+    if ('name_plate' in meRow) patch.name_plate = next.name_plate;
+    if ('profile_effect' in meRow) patch.profile_effect = next.profile_effect;
+    if ('cosmetics' in meRow) patch.cosmetics = next;
+    if (Object.keys(patch).length && sb) {
+      try {
+        const { data, error } = await sb.from('profiles').update(patch).eq('id', meRow.id).select('*').single();
+        if (!error && data) {
+          data._metaCosmetics = next;
+          meRow = data;
+        }
+      } catch {}
+    } else {
+      Object.assign(meRow, next);
+    }
+    const mapped = mapProf(meRow);
+    if (typeof S !== 'undefined' && S.me && mapped && S.me.id === mapped.id) {
+      S.me = { ...S.me, ...mapped };
+    }
+    if (sb && sb.auth && sb.auth.updateUser) {
+      sb.auth.updateUser({ data: { nx_cosmetics: next } }).catch(() => {});
+    }
+    return next;
+  }
+
   /* ---------- Supabase Realtime WebSockets (Messages, Feeds, Quickls, Notes) ---------- */
   function startRealtime() {
     if (!sb || !meRow || rtChannel) return;
@@ -1637,6 +1708,18 @@
         if (!old || typeof onEvent !== 'function') return;
         if (!old.channel_id || (typeof S !== 'undefined' && S.chat?.chan && S.chat.id === Number(old.channel_id))) {
           onEvent('del', { id: Number(old.id), conv_id: Number(old.conv_id || old.channel_id) });
+        }
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, payload => {
+        const row = payload.new;
+        if (!row) return;
+        const mapped = mapProf(row);
+        if (mapped && meRow && row.id === meRow.id) {
+          meRow = { ...meRow, ...row };
+          if (typeof S !== 'undefined' && S.me) S.me = { ...S.me, ...mapped };
+        }
+        if (window.NXCosmetics && typeof window.NXCosmetics.decorateAll === 'function') {
+          requestAnimationFrame(() => window.NXCosmetics.decorateAll());
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'media_reels' }, () => {
@@ -1689,6 +1772,8 @@
     key: SUPABASE_PUBLISHABLE_KEY,
     client: sb,
     ensureMe,
+    updateCosmetics,
+    profileById: id => profByNum.get(Number(id)) || null,
     compressWebP,
     parseVideoUrl,
     parseReelUrl,

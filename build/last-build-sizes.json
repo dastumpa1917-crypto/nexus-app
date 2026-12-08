@@ -1,13 +1,13 @@
 {
- "built_at": "2026-12-08T04:24:30.685Z",
+ "built_at": "2026-12-08T04:31:23.419Z",
  "files": [
   {
    "rel": "app.js",
    "how": "terser",
-   "raw": 255225,
-   "rawGz": 72851,
-   "out": 215961,
-   "outGz": 65174
+   "raw": 256037,
+   "rawGz": 73042,
+   "out": 216755,
+   "outGz": 65356
   },
   {
    "rel": "fx/nx61_intro.mp4",
@@ -36,10 +36,10 @@
   {
    "rel": "index.html",
    "how": "html-minifier",
-   "raw": 5537,
-   "rawGz": 1225,
-   "out": 6308,
-   "outGz": 1974
+   "raw": 5633,
+   "rawGz": 1240,
+   "out": 6420,
+   "outGz": 2003
   },
   {
    "rel": "lib/jsQR.js",
@@ -108,10 +108,10 @@
   {
    "rel": "nx12.js",
    "how": "terser",
-   "raw": 22958,
-   "rawGz": 7446,
-   "out": 19655,
-   "outGz": 6682
+   "raw": 23092,
+   "rawGz": 7492,
+   "out": 19754,
+   "outGz": 6718
   },
   {
    "rel": "nx13.js",
@@ -700,10 +700,10 @@
   {
    "rel": "nx67snap.js",
    "how": "terser",
-   "raw": 16595,
-   "rawGz": 5572,
-   "out": 13416,
-   "outGz": 4595
+   "raw": 16641,
+   "rawGz": 5586,
+   "out": 13462,
+   "outGz": 4607
   },
   {
    "rel": "nx68instants.js",
@@ -748,10 +748,10 @@
   {
    "rel": "nx72notes.js",
    "how": "terser",
-   "raw": 12861,
-   "rawGz": 4701,
-   "out": 10297,
-   "outGz": 3910
+   "raw": 12880,
+   "rawGz": 4709,
+   "out": 10316,
+   "outGz": 3917
   },
   {
    "rel": "nx73pfp.js",
@@ -850,12 +850,28 @@
    "outGz": 1188
   },
   {
+   "rel": "nx_cosmetics.css",
+   "how": "csso",
+   "raw": 15706,
+   "rawGz": 4039,
+   "out": 12122,
+   "outGz": 3341
+  },
+  {
+   "rel": "nx_cosmetics.js",
+   "how": "terser",
+   "raw": 62667,
+   "rawGz": 15449,
+   "out": 45182,
+   "outGz": 12568
+  },
+  {
    "rel": "nx_supabase.js",
    "how": "terser",
-   "raw": 77497,
-   "rawGz": 17789,
-   "out": 48574,
-   "outGz": 13418
+   "raw": 81413,
+   "rawGz": 18707,
+   "out": 51070,
+   "outGz": 14128
   },
   {
    "rel": "styles.css",
@@ -891,9 +907,9 @@
   }
  ],
  "total": {
-  "raw": 2294053,
-  "rawGz": 686426,
-  "min": 1813369,
-  "minGz": 595529
+  "raw": 2377449,
+  "rawGz": 707106,
+  "min": 1874239,
+  "minGz": 612414
  }
 }
