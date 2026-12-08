@@ -1495,170 +1495,58 @@ async function renderDiscoverTab(m) {
   });
 }
 
-/* ---------- MEDIA HUB (Feed & Reels + Live Media Chat) ---------- */
-function mediaHeadHtml(sub) {
+/* ---------- MEDIA CHAT (Photos, Text Cards, Replies, Public/Friends) ---------- */
+function mediaHeadHtml() {
+  const scope = (S.media && S.media.scope) || 'all';
   return `<div class="phead nx-med-head">
-    <span class="brandtxt" style="margin-right:6px">Media</span>
-    <div class="nx-med-seg" role="tablist" aria-label="Media view">
-      <button type="button" data-msub="feed" class="${sub === 'feed' ? 'on' : ''}" role="tab" aria-selected="${sub === 'feed'}">📸 Feed</button>
-      <button type="button" data-msub="chat" class="${sub === 'chat' ? 'on' : ''}" role="tab" aria-selected="${sub === 'chat'}">💬 Chat</button>
-    </div>
-    <span class="grow"></span>
+    <span class="grow brandtxt">Media Chat</span>
     <button class="iconbtn" id="mctxt" aria-label="Text post" title="Styled text post"><span style="font-weight:900;font-size:16px;font-family:Space Grotesk,sans-serif">Aa</span></button>
-    ${sub === 'feed' ? `<button class="iconbtn" id="mgrid" aria-label="Grid view" title="Toggle grid view">${S.media?.grid ? IC.list : IC.grid}</button>` : ''}
+  </div>
+  <div class="chips" style="padding:4px 12px 6px;flex:none">
+    <button type="button" data-mscope="all" class="${scope === 'all' ? 'on' : ''}">All</button>
+    <button type="button" data-mscope="public" class="${scope === 'public' ? 'on' : ''}">🌍 Public</button>
+    <button type="button" data-mscope="friends" class="${scope === 'friends' ? 'on' : ''}">👥 Friends</button>
   </div>`;
 }
 
-function wireMediaHead(m, sub) {
-  m.querySelectorAll('[data-msub]').forEach(b => {
-    b.onclick = () => {
-      const next = b.dataset.msub || 'feed';
-      if (S.media.sub === next) return;
-      S.media.sub = next;
-      localStorage.setItem('nx_media_sub', next);
-      renderMediaTab(m);
-    };
-  });
+function wireMediaHead(m) {
   const txtBtn = $('#mctxt', m);
   if (txtBtn) txtBtn.onclick = typeof mcTextPost === 'function' ? mcTextPost : newTextPostFallback;
-  const gridBtn = $('#mgrid', m);
-  if (gridBtn) gridBtn.onclick = () => { S.media.grid = !S.media.grid; drawFeed(); gridBtn.innerHTML = S.media.grid ? IC.list : IC.grid; };
-}
-
-async function refreshMediaFeed() {
-  if (typeof S === 'undefined' || S.tab !== 'media' || S.media?.sub === 'chat') return;
-  const scope = S.media?.scope || 'all';
-  const [reelsRes, postsRes] = await Promise.allSettled([
-    window.NXSB?.listReels ? window.NXSB.listReels() : Promise.resolve([]),
-    api('/feed?kind=mix&scope=' + encodeURIComponent(scope))
-  ]);
-  if (reelsRes.status === 'fulfilled') S.media.reels = reelsRes.value || [];
-  if (postsRes.status === 'fulfilled') S.media.posts = postsRes.value?.posts || [];
-  drawFeed(true);
-}
-
-async function renderMediaTab(m) {
-  if (isSusp()) { m.innerHTML = suspLockHtml('Media'); return; }
-  if (!S.media) S.media = {};
-  if (!S.media.sub) S.media.sub = localStorage.getItem('nx_media_sub') === 'chat' ? 'chat' : 'feed';
-  const sub = S.media.sub;
-
-  if (sub === 'chat' && typeof window.mcwMount === 'function') {
-    window.mcwMount(m, mediaHeadHtml('chat'));
-    wireMediaHead(m, 'chat');
-    return;
-  }
-
-  const scope = S.media.scope || 'all';
-  let compVis = localStorage.getItem('mcw_vis') === 'public' ? 'public' : 'friends';
-  m.innerHTML = `<div class="tab nx-med-tab" style="position:relative">
-    ${mediaHeadHtml('feed')}
-    <div class="chips" style="padding:4px 12px 6px">
-      <button type="button" data-mscope="all" class="${scope === 'all' ? 'on' : ''}">All</button>
-      <button type="button" data-mscope="public" class="${scope === 'public' ? 'on' : ''}">🌍 Public</button>
-      <button type="button" data-mscope="friends" class="${scope === 'friends' ? 'on' : ''}">👥 Friends</button>
-    </div>
-    <div class="scroll" id="feed">
-      <section class="reel-addbar" id="reelAddBar">
-        <button type="button" class="reel-add-toggle" id="reelToggle" aria-expanded="false">
-          <span class="reel-plus">+</span>
-          <span class="grow">Share Reel, Link or Text Post</span>
-          <span class="reel-chev" id="reelChev">▸</span>
-        </button>
-        <form class="reel-form collapsed" id="reelForm" novalidate>
-          <input class="in" id="reelUrl" type="url" inputmode="url" placeholder="Reel, YouTube, video or image URL (optional for text)…" autocomplete="off">
-          <textarea class="in" id="reelCap" rows="2" maxlength="1000" placeholder="Write a message, caption or #tag…"></textarea>
-          <div class="reel-form-row">
-            <button type="button" class="btn sm sec" id="reelVis" title="Who can see this">${compVis === 'public' ? '🌍 Public' : '👥 Friends'}</button>
-            <button type="button" class="btn sm sec" id="reelPhotoBtn">📸 Photos</button>
-            <span class="grow"></span>
-            <button class="btn reel-post-btn" id="reelSubmit" type="submit">Post</button>
-          </div>
-          <div class="err" id="reelErr" role="alert"></div>
-        </form>
-      </section>
-      <div id="reelsFeed"></div>
-      <div id="postsFeed">${S.media.posts ? '' : SKEL}</div>
-    </div>
-    <button class="fab" id="newpost" aria-label="Upload photos">${IC.plus}</button>
-  </div>`;
-
-  wireMediaHead(m, 'feed');
-  $('#newpost').onclick = typeof mcNewPost === 'function' ? mcNewPost : newPostSheet;
-  const rPhoto = $('#reelPhotoBtn');
-  if (rPhoto) rPhoto.onclick = typeof mcNewPost === 'function' ? mcNewPost : newPostSheet;
-
   m.querySelectorAll('[data-mscope]').forEach(b => {
     b.onclick = () => {
       const next = b.dataset.mscope || 'all';
       if (S.media.scope === next) return;
       S.media.scope = next;
-      S.media.posts = null;
-      renderMediaTab(m);
+      m.querySelectorAll('[data-mscope]').forEach(x => x.classList.toggle('on', x === b));
+      if (typeof mcwLoad === 'function') mcwLoad(false);
     };
   });
+}
 
-  const tog = $('#reelToggle'), frm = $('#reelForm'), chev = $('#reelChev'), rVis = $('#reelVis');
-  if (tog && frm) {
-    tog.onclick = () => {
-      const hidden = frm.classList.toggle('collapsed');
-      tog.setAttribute('aria-expanded', String(!hidden));
-      if (chev) chev.textContent = hidden ? '▸' : '▾';
-      if (!hidden) ($('#reelCap') || $('#reelUrl'))?.focus();
-    };
+async function renderMediaTab(m) {
+  if (isSusp()) { m.innerHTML = suspLockHtml('Media'); return; }
+  if (!S.media) S.media = {};
+  if (typeof window.mcwMount === 'function') {
+    window.mcwMount(m, mediaHeadHtml());
+    wireMediaHead(m);
+    return;
   }
-  if (rVis) {
-    rVis.onclick = () => {
-      compVis = compVis === 'public' ? 'friends' : 'public';
-      localStorage.setItem('mcw_vis', compVis);
-      rVis.textContent = compVis === 'public' ? '🌍 Public' : '👥 Friends';
-    };
+  const scope = S.media.scope || 'all';
+  m.innerHTML = `<div class="tab nx-med-tab" style="position:relative">
+    ${mediaHeadHtml()}
+    <div class="scroll" id="postsFeed">${S.media.posts ? '' : SKEL}</div>
+    <button class="fab" id="newpost" aria-label="Upload photos">${IC.plus}</button>
+  </div>`;
+  wireMediaHead(m);
+  $('#newpost').onclick = typeof mcNewPost === 'function' ? mcNewPost : newPostSheet;
+  try {
+    S.media.posts = (await api('/feed?kind=mix&scope=' + encodeURIComponent(scope))).posts || [];
+  } catch (x) {
+    const f = $('#postsFeed');
+    if (f && !S.media.posts) f.innerHTML = `<div class="empty">${esc(x.message)}</div>`;
+    return;
   }
-  if (frm) {
-    frm.onsubmit = async e => {
-      e.preventDefault();
-      const errEl = $('#reelErr'), urlIn = $('#reelUrl'), capIn = $('#reelCap'), btn = $('#reelSubmit');
-      if (errEl) errEl.textContent = '';
-      const rawUrl = (urlIn?.value || '').trim();
-      const cap = (capIn?.value || '').trim();
-      if (!rawUrl && !cap) {
-        if (errEl) errEl.textContent = 'Write a message or paste a Reel / media URL first';
-        capIn?.focus();
-        return;
-      }
-      if (btn) { btn.disabled = true; btn.textContent = 'Posting…'; }
-      try {
-        const parsedIg = rawUrl && window.NXSB?.parseReelUrl ? window.NXSB.parseReelUrl(rawUrl) : null;
-        if (parsedIg) {
-          try {
-            const created = await window.NXSB.createReel(rawUrl, cap);
-            if (!Array.isArray(S.media.reels)) S.media.reels = [];
-            S.media.reels.unshift(created);
-          } catch {
-            await api('/post', { body: { kind: 'reel', media: parsedIg.originalUrl, caption: cap, visibility: compVis } });
-          }
-          toast('Reel shared! 🎬');
-        } else if (rawUrl) {
-          const isVid = !!(window.nxParseVideoUrl && nxParseVideoUrl(rawUrl)?.isYouTube) || /\.(mp4|webm|mov)(\?|$)/i.test(rawUrl);
-          await api('/post', { body: { kind: isVid ? 'reel' : 'photo', media: rawUrl, caption: cap, visibility: compVis } });
-          toast(isVid ? 'Video posted! 🎬' : 'Media posted! 📸');
-        } else {
-          await api('/post', { body: { kind: 'text', caption: cap, bg: 'p', visibility: compVis } });
-          toast('Posted! ✍️');
-        }
-        if (urlIn) urlIn.value = '';
-        if (capIn) capIn.value = '';
-        await refreshMediaFeed();
-      } catch (x) {
-        if (errEl) errEl.textContent = x.message || 'Could not post';
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Post'; }
-      }
-    };
-  }
-
-  if (S.media.reels || S.media.posts) drawFeed();
-  await refreshMediaFeed();
+  drawFeed();
 }
 
 function newTextPostFallback() {

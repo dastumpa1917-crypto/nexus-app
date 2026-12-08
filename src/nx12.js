@@ -286,15 +286,9 @@ function mcwAttachMenu() {
   const v = sheet(`<h2>Share to Media Chat</h2>
     <div class="mgroup">
       <button class="mitem" data-mcwa="photo"><span style="font-size:20px">📸</span><span class="grow">Photos (images only, up to 10)</span><span class="chev">›</span></button>
-      <button class="mitem" data-mcwa="link"><span style="font-size:20px">🎬</span><span class="grow">Instagram Reel / Video URL</span><span class="chev">›</span></button>
       <button class="mitem" data-mcwa="text"><span style="font-size:20px">Aa</span><span class="grow">Colored Text Card</span><span class="chev">›</span></button>
     </div>`);
   v.querySelector('[data-mcwa=photo]').onclick = () => { v.close(); (typeof mcNewPost === 'function' ? mcNewPost() : newPostSheet()); };
-  v.querySelector('[data-mcwa=link]').onclick = () => {
-    v.close();
-    if (typeof S !== 'undefined') { S.media = S.media || {}; S.media.sub = 'feed'; }
-    renderTab();
-  };
   v.querySelector('[data-mcwa=text]').onclick = () => { v.close(); typeof mcTextPost === 'function' && mcTextPost(); };
 }
 
@@ -305,7 +299,7 @@ window.mcwMount = function (m, headHtml) {
       <div class="mcw-emos" id="mcwemos" hidden>${MCW_EMOS.map(e => `<button type="button" data-me="${e}">${e}</button>`).join('')}</div>
       <div class="mcw-rbar" id="mcwrbar" hidden></div>
       <form class="composer" id="mcwform">
-        <button type="button" class="cbtn plus" id="mcwplus" aria-label="Attach media">${IC.plus}</button>
+        <button type="button" class="cbtn plus" id="mcwplus" aria-label="Post photos">${IC.plus}</button>
         <div class="box">
           <textarea id="mcwt" rows="1" maxlength="1000" placeholder="Message Media Chat…" aria-label="Message"></textarea>
           <button type="button" class="mcw-emobtn" id="mcwemo" aria-label="Emoji">😊</button>
@@ -348,7 +342,7 @@ window.mcwMount = function (m, headHtml) {
   }, { passive: true });
   if (mcwS.reply) mcwSetReply(mcwS.reply);
   setTimeout(mcwCompH, 0);
-  if (mcwS.list.length) { mcwDraw(); mcwLoad(true); } else mcwLoad(false);
+  if (mcwS.list.length && !(typeof S !== 'undefined' && S.media && S.media.posts === null)) { mcwDraw(); mcwLoad(true); } else mcwLoad(false);
 };
 
 setInterval(() => {
