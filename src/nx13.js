@@ -72,10 +72,9 @@ function nxobForm(opts = {}) {
     <p class="sub">${opts.edit ? 'Change your answers any time.' : 'Quick questions so we can find your people. Takes 20 seconds.'}</p>
     <h3>You are <span class="req">required</span></h3>${chips('gender', NXOB.G)}
     <h3>Your age <span class="req">required</span></h3>${chips('age', NXOB.A)}
-    ${cur.age ? '<div class="nxob-lock">🔒 Changing between under 18 and 18+ needs an Elder (Nexus Help).</div>' : ''}
     <h3>Relationship status <small>optional</small></h3>${chips('rel', NXOB.R)}
     <h3>Your interests <span class="req">pick at least 1</span></h3>${chips('interests', NXOB.I)}
-    <p class="nxob-note">🛡️ Gender, age and relationship status show only to your friends. Interests show on your profile. Under-18 and 18+ accounts never see each other in Discovery.</p>
+    <p class="nxob-note">🛡️ Gender, age and relationship status show only to your friends. Interests show on your profile. Discovery is open to everyone on Nexus.</p>
     <div class="nxob-err" id="nxoberr"></div>
     <div class="nxob-foot"><button class="btn" id="nxobgo" disabled>${opts.edit ? 'Save' : "Let's go 🚀"}</button></div>`;
   (app || document.body).appendChild(v);
@@ -187,10 +186,10 @@ async function renderDiscoverTab(m) {
   }
   const el = $('#disc'); if (!el || S.tab !== 'discover') return;
   const on = S.discoverFlag === 1; let people = d.people.slice(); const myInts = new Set(d.me.interests || []);
-  el.innerHTML = `${on ? '' : `<div class="nxob-vis"><span style="font-size:24px">🧭</span><span style="flex:1"><b>Show me in Discovery</b><br><small style="color:var(--dim)">You're hidden. Turn on so people your age can find you.</small></span><label class="switch"><input type="checkbox" id="dself" aria-label="Show me in Discovery"><i></i></label></div>`}
+  el.innerHTML = `${on ? '' : `<div class="nxob-vis"><span style="font-size:24px">🧭</span><span style="flex:1"><b>Show me in Discovery</b><br><small style="color:var(--dim)">You're hidden. Turn on so people on Nexus can find you.</small></span><label class="switch"><input type="checkbox" id="dself" aria-label="Show me in Discovery"><i></i></label></div>`}
     <div class="nxob-deckwrap"><div class="nxob-deck" id="nxobdeck"></div>
     <div class="nxob-btns" id="nxobbtns"><button class="skip" data-nxs aria-label="Skip">✕</button><button class="add" data-nxa aria-label="Add friend">➕ Add friend</button></div>
-    <p class="note" style="margin:10px 4px 0;text-align:center">👈 skip · add 👉 · tap card for profile<br>🛡️ Only people who chose to be visible, in your age group (${d.me.group === 'adult' ? '18+' : 'under 18'}). They must accept before you can chat.</p></div>`;
+    <p class="note" style="margin:10px 4px 0;text-align:center">👈 skip · add 👉 · tap card for profile<br>🛡️ Only people who chose to be visible. They must accept before you can chat.</p></div>`;
   const ds = $('#dself'); if (ds) ds.onchange = async e => { try { await api('/me', { body: { discoverable: e.target.checked } }); S.discoverFlag = e.target.checked ? 1 : 0; toast('You are visible in Discovery 🧭'); renderDiscoverTab(m); } catch (x) { toast(x.message); } };
   const deck = $('#nxobdeck'), btns = $('#nxobbtns');
   const cardHtml = (u, back) => {
@@ -206,7 +205,7 @@ async function renderDiscoverTab(m) {
   };
   const draw = () => {
     if (!people.length) {
-      deck.innerHTML = `<div class="nxob-empty"><div class="big">🧭</div><b>No more people right now</b><br>When more people your age turn on "Show me in Discovery", they show up here.<br><br><button class="btn sec" id="nxobrst">See skipped people again</button></div>`;
+      deck.innerHTML = `<div class="nxob-empty"><div class="big">🧭</div><b>No more people right now</b><br>When more people turn on "Show me in Discovery", they show up here.<br><br><button class="btn sec" id="nxobrst">See skipped people again</button></div>`;
       btns.style.display = 'none';
       const rb2 = $('#nxobrst'); if (rb2) rb2.onclick = async () => { try { await api('/ob/skip/reset', { body: {} }); renderDiscoverTab(m); } catch (e) { toast(e.message); } };
       return;

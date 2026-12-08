@@ -374,20 +374,9 @@
     return age;
   }
   function rlGateForMe() {
-    if (!meRow) return { ok: false, bracket: '18p', staff: false, who: '18+', lock: 'no_profile' };
-    const isAdult = meRow.age_group === '18+';
+    if (!meRow) return { ok: false, bracket: 'all', staff: false, who: 'everyone', lock: 'no_profile' };
     const staff = meRow.role === 'owner' || meRow.role === 'elder';
-    if (staff) {
-      return { ok: true, bracket: isAdult ? '18p' : '16_17', staff: true, who: isAdult ? '18+' : 'under 18' };
-    }
-    if (isAdult) {
-      return { ok: true, bracket: '18p', staff: false, who: '18+' };
-    }
-    const dob = localStorage.getItem(rlDobKey(meRow.id));
-    if (!dob) return { ok: false, bracket: '16_17', staff: false, who: '16–17', lock: 'need_dob', msg: 'Enter your birthday once to confirm you are 16+.' };
-    const age = rlAgeFromDob(dob);
-    if (age == null || age < 16) return { ok: false, bracket: '16_17', staff: false, who: '16–17', lock: 'under16', msg: 'Roulette is locked for users under 16.' };
-    return { ok: true, bracket: age >= 18 ? '18p' : '16_17', staff: false, who: age >= 18 ? '18+' : '16–17' };
+    return { ok: true, bracket: 'all', staff, who: 'everyone' };
   }
   async function myServerIds() {
     if (!meRow) return [];
@@ -412,7 +401,6 @@
       numId: mapProf(meRow).id,
       pool: rlState.pool,
       mode: rlState.mode,
-      age_group: meRow.age_group,
       servers: rlState.myServers,
       matchedWith: rlState.match ? rlState.match.other._uuid : null,
       ts: rlState.queueAt
@@ -449,7 +437,6 @@
       const p = Array.isArray(list) ? list[0] : list;
       if (!p || !p.uuid || p.uuid === meRow.id) continue;
       if (p.matchedWith) continue;
-      if (p.age_group !== meRow.age_group) continue;
       if (p.pool !== rlState.pool || p.mode !== rlState.mode) continue;
       if (rlState.blocked.has(p.uuid) || rlState.myBlk.has(p.uuid)) continue;
       if (rlState.lastPartner === p.uuid && Date.now() - rlState.lastEndAt < 2500) continue;
@@ -478,7 +465,6 @@
             matchId: mid,
             pool: rlState.pool,
             mode: rlState.mode,
-            age_group: meRow.age_group,
             ice
           }
         }).catch(() => {});
@@ -489,15 +475,14 @@
   }
   async function ensureRlChannel() {
     if (!sb || !meRow) return;
-    if (rlState.ch && rlState.bracket === meRow.age_group) return;
+    if (rlState.ch && rlState.bracket === 'all') return;
     if (rlState.ch) {
       await sb.removeChannel(rlState.ch).catch(() => {});
       rlState.ch = null;
       rlState.ready = false;
     }
-    const bracket = meRow.age_group;
-    rlState.bracket = bracket;
-    const ch = sb.channel('nx-rl-' + bracket, {
+    rlState.bracket = 'all';
+    const ch = sb.channel('nx-rl-all', {
       config: { presence: { key: meRow.id }, broadcast: { self: false } }
     });
     ch.on('presence', { event: 'sync' }, () => { rlTryMatch(); })
@@ -516,7 +501,7 @@
       .on('broadcast', { event: 'rl42' }, async ({ payload }) => {
         if (!payload || !meRow || (payload.to && payload.to !== meRow.id)) return;
         if (payload.action === 'match') {
-          if (!rlState.active || rlState.match || payload.age_group !== meRow.age_group) return;
+          if (!rlState.active || rlState.match) return;
           if (payload.pool !== rlState.pool || payload.mode !== rlState.mode) return;
           if (rlState.blocked.has(payload.from) || rlState.myBlk.has(payload.from)) return;
           const match = await rlAcceptPeer(payload.from, payload.matchId, false, payload.ice);
@@ -759,7 +744,7 @@
 
     if (cleanPath === '/online') {
       const since = new Date(Date.now() - 5 * 60e3).toISOString();
-      const { count } = await sb.from('profiles').select('id', { count: 'exact', head: true }).eq('age_group', meRow.age_group).gte('last_seen', since);
+      const { count } = await sb.from('profiles').select('id', { count: 'exact', head: true }).gte('last_seen', since);
       return { online: Math.max(1, count || 1) };
     }
 
@@ -783,12 +768,12 @@
     }
 
     if (cleanPath === '/friends/add') {
-      const code = String(body.code || '').trim();
-      let q = sb.from('profiles').select('*').eq('age_group', meRow.age_group);
+      const code = String(body.code || body.query || '').trim();
+      let q = sb.from('profiles').select('*');
       if (code.toUpperCase().startsWith('NX-')) q = q.ilike('friend_code', code);
       else q = q.ilike('username', code.replace(/^@/, ''));
       const { data: target } = await q.maybeSingle();
-      if (!target) throw new Error('No Nexus user in your age group found with that code');
+      if (!target) throw new Error('No Nexus user found with that code');
       if (target.id === meRow.id) throw new Error('That is your own code');
       mapProf(target);
       const { data: rev } = await sb.from('friend_requests').select('*').eq('from_user', target.id).eq('to_user', meRow.id).maybeSingle();
@@ -805,7 +790,7 @@
 
     if (cleanPath === '/friends/request') {
       const target = await fetchProfileByNumOrUuid(body.user_id);
-      if (!target || target.age_group !== meRow.age_group) throw new Error('User unavailable');
+      if (!target) throw new Error('User unavailable');
       const { data: rev } = await sb.from('friend_requests').select('*').eq('from_user', target._uuid).eq('to_user', meRow.id).maybeSingle();
       if (rev) {
         await sb.from('friend_requests').delete().eq('from_user', target._uuid).eq('to_user', meRow.id);
@@ -855,7 +840,7 @@
         sb.from('friend_requests').select('to_user').eq('from_user', meRow.id),
         sb.from('friend_requests').select('from_user').eq('to_user', meRow.id),
         myBlockUuids(),
-        sb.from('profiles').select('*').eq('age_group', meRow.age_group).eq('discoverable', true).neq('id', meRow.id).order('last_seen', { ascending: false }).limit(30)
+        sb.from('profiles').select('*').eq('discoverable', true).neq('id', meRow.id).order('last_seen', { ascending: false }).limit(30)
       ]);
       const frSet = new Set(frUuids);
       const outSet = new Set((outRes.data || []).map(r => r.to_user));
@@ -875,12 +860,12 @@
     if (cleanPath.startsWith('/user/') && cleanPath.endsWith('/posts')) {
       const uid = cleanPath.split('/')[2];
       const target = await fetchProfileByNumOrUuid(uid);
-      if (!target || target.age_group !== meRow.age_group) return { posts: [] };
+      if (!target) return { posts: [] };
       const [frUuids, blkSet, mpRes, omRes] = await Promise.all([
         myFriendUuids(),
         myBlockUuids(),
-        sb.from('media_posts').select('*').eq('user_id', target._uuid).eq('age_group', meRow.age_group).order('id', { ascending: false }).limit(60),
-        sb.from('open_media_videos').select('*').eq('user_id', target._uuid).eq('age_group', meRow.age_group).order('id', { ascending: false }).limit(30)
+        sb.from('media_posts').select('*').eq('user_id', target._uuid).order('id', { ascending: false }).limit(60),
+        sb.from('open_media_videos').select('*').eq('user_id', target._uuid).order('id', { ascending: false }).limit(30)
       ]);
       if (blkSet.has(target._uuid) && target._uuid !== meRow.id) return { posts: [] };
       const canSeeFriends = target._uuid === meRow.id || frUuids.includes(target._uuid);
@@ -916,7 +901,6 @@
     if (cleanPath === '/dm') {
       const target = await fetchProfileByNumOrUuid(body.user_id);
       if (!target) throw new Error('Friend not found');
-      if (target.age_group !== meRow.age_group) throw new Error('Protected by Nexus age-wall');
       const { data: myConvs } = await sb.from('conversation_members').select('conv_id').eq('user_id', meRow.id);
       const myIds = (myConvs || []).map(r => r.conv_id);
       if (myIds.length) {
@@ -1064,7 +1048,7 @@
       const frUuids = await myFriendUuids();
       const allowed = [meRow.id, ...frUuids];
       await fetchProfilesByUuids(allowed);
-      const { data: rows } = await sb.from('notes').select('*').in('user_id', allowed).eq('age_group', meRow.age_group);
+      const { data: rows } = await sb.from('notes').select('*').in('user_id', allowed);
       const byUid = new Map((rows || []).map(r => [r.user_id, r]));
       const notes = allowed.map(uid => {
         const u = profByUuid.get(uid);
@@ -1119,7 +1103,7 @@
       const frUuids = await myFriendUuids();
       const allowed = [meRow.id, ...frUuids];
       const nowIso = new Date().toISOString();
-      const { data: rows } = await sb.from('quickls').select('*').in('user_id', allowed).eq('age_group', meRow.age_group).gt('expires_at', nowIso).order('id', { ascending: false });
+      const { data: rows } = await sb.from('quickls').select('*').in('user_id', allowed).gt('expires_at', nowIso).order('id', { ascending: false });
       await fetchProfilesByUuids((rows || []).map(r => r.user_id));
       if (cleanPath === '/snaps/inbox') {
         const snaps = (rows || []).filter(r => r.kind === 'quickl' && r.user_id !== meRow.id).map(r => ({
@@ -1201,7 +1185,7 @@
       const scope = params.get('scope') || 'all';
       const buildQuery = withJoin => {
         const sel = withJoin ? '*, profiles(id,numeric_id,username,display_name,avatar,role,verified)' : '*';
-        let q = sb.from('media_posts').select(sel).eq('age_group', meRow.age_group).order('id', { ascending: false }).limit(80);
+        let q = sb.from('media_posts').select(sel).order('id', { ascending: false }).limit(80);
         if (beforeId > 0) q = q.lt('id', beforeId);
         return q;
       };
@@ -1395,7 +1379,7 @@
       const kind = params.get('kind') === 'short' ? 'short' : 'video';
       const tag = params.get('tag') || 'All';
       const qStr = (params.get('q') || '').trim().toLowerCase();
-      let q = sb.from('open_media_videos').select('*').eq('age_group', meRow.age_group).eq('kind', kind).order('id', { ascending: false }).limit(40);
+      let q = sb.from('open_media_videos').select('*').eq('kind', kind).order('id', { ascending: false }).limit(40);
       if (tag && tag !== 'All') q = q.eq('tag', tag);
       const { data: rows, error } = await q;
       if (error) throw new Error(error.message);

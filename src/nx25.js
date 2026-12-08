@@ -193,7 +193,7 @@
     const load = async () => { list = null; draw(); try { const j = await API('/mu/song/all?f=' + f); list = j.songs; total = j.total; } catch (e) { list = []; tst(e.message); } draw(); };
     const draw = () => {
       sh.innerHTML = `<div class="nxsg-hd"><b>🛡️ Added songs</b><button data-x aria-label="Close">✕</button></div>
-        <div class="nxsg-hint" style="margin:0 2px 8px">${total} songs added by users. Hide or remove anything not OK for Nexus. Under-18 and 18+ users never see each other's songs.</div>
+        <div class="nxsg-hint" style="margin:0 2px 8px">${total} songs added by users. Hide or remove anything not OK for Nexus.</div>
         <div class="nxsg-chips">${[['all', 'All'], ['reported', '🚩 Reported'], ['hidden', '🙈 Hidden'], ['cant', '⛔ Can\'t play']].map(([k, l]) => `<button data-f="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
         ${list == null ? '<div class="nxsg-hint">Loading…</div>' : list.length ? list.map((s, i) => `<div class="nxsg-mrow"><img src="${h(s.thumb)}" alt=""><span class="tt"><b>${h(s.title)}</b><small>${X.badge(s.platform)} ${h(s.artist)}</small><small>@${h(s.by_name || '?')} · ${s.age_group === 'adult' ? '18+' : s.age_group === 'all' ? 'everyone' : 'under 18'} · ${s.public ? '🌍' : '🔒'}${s.hidden ? ' · 🙈 hidden' : ''}${s.cant_play ? ' · ⛔ can\'t play' : ''}${s.reports ? ` · <span style="color:#ff6b6b">🚩 ${s.reports}</span>` : ''}</small></span>
           <button data-pl="${i}">▶</button>${s.cant_play || s.hidden ? `<button data-rs="${i}">↩︎</button>` : `<button data-hd="${i}">🙈</button>`}<button class="red" data-rm="${i}">🗑</button></div>`).join('') : '<div class="nxsg-hint">Nothing here.</div>'}`;

@@ -307,7 +307,7 @@ function nxpsOthersSee(st) {
   const w = nxpsSheet(`<h2>This is what others see 👀</h2><div class="nxps-tabs"><button data-v="everyone" class="on">Everyone else</button><button data-v="friends">Friends</button></div><div id="nxosc"></div><p class="note" id="nxosn" style="margin-top:10px"></p>`);
   w.querySelector('.sheet').classList.add('nxps-sheet');
   const draw = () => { $('#nxosc', w).innerHTML = nxpsMyCard(st, view); w.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view));
-    $('#nxosn', w).textContent = view === 'everyone' ? '🔒 People who are not your friends never see your gender, age, relationship or status. ' + (S.discoverFlag === 1 ? 'They see your bio because you are in Discovery.' : 'Your bio and @username stay hidden because you are not in Discovery.') + ' Adults (18+) and under-18s can\u2019t see each other\u2019s interests.' : '💜 Friends also see your status, bio and your About me answers.'; };
+    $('#nxosn', w).textContent = view === 'everyone' ? '🔒 People who are not your friends never see your gender, age, relationship or status. ' + (S.discoverFlag === 1 ? 'They see your bio because you are in Discovery.' : 'Your bio and @username stay hidden because you are not in Discovery.') : '💜 Friends also see your status, bio and your About me answers.'; };
   w.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; draw(); }); draw(); return w;
 }
 function nxpsActivityHtml() {

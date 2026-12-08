@@ -343,7 +343,7 @@ function renderAuth(mode = 'login') {
     <form id="authf" autocomplete="on" novalidate>
       ${mode === 'signup' ? '<label class="f" for="em">Email</label><input class="in" id="em" type="email" autocomplete="email" placeholder="you@example.com" required><label class="f" for="dn">Display name</label><input class="in" id="dn" maxlength="32" placeholder="What friends see">' : ''}
       <label class="f" for="un">${mode === 'login' ? 'Email or Username' : 'Username (your ID)'}</label><input class="in" id="un" autocapitalize="none" autocomplete="username" maxlength="64" placeholder="${mode === 'login' ? 'email or username' : 'username'}" required>
-      ${mode === 'signup' ? '<div class="unstat" id="unstat" aria-live="polite"></div><div class="unsug hidden" id="unsug"><span>Suggestions</span><div class="unchips" id="unchips"></div></div><label class="f">Age Group (Safety Wall)</label><div class="seg" id="ageseg"><button type="button" data-ag="u18">Under 18</button><button type="button" data-ag="18+" class="on">18+</button></div>' : ''}
+      ${mode === 'signup' ? '<div class="unstat" id="unstat" aria-live="polite"></div><div class="unsug hidden" id="unsug"><span>Suggestions</span><div class="unchips" id="unchips"></div></div><label class="f">Age Group</label><div class="seg" id="ageseg"><button type="button" data-ag="u18">Under 18</button><button type="button" data-ag="18+" class="on">18+</button></div>' : ''}
       <label class="f" for="pw">Password</label><div class="pwrap"><input class="in" id="pw" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" placeholder="••••••" required>${eye('pw')}</div>
       ${mode === 'signup' ? `<div class="pwmeter" id="pwm"><i></i><span></span></div><label class="f" for="pw2">Repeat password</label><div class="pwrap"><input class="in" id="pw2" type="password" autocomplete="new-password" placeholder="••••••" required>${eye('pw2')}</div>` : ''}
       <div class="err" id="aerr" role="alert"></div>
@@ -351,7 +351,7 @@ function renderAuth(mode = 'login') {
       ${mode === 'login' ? `<button type="button" class="rc-forgot${(S.rcFails || 0) >= 2 ? ' rc-big' : ''}" id="rcforgot">${(S.rcFails || 0) >= 2 ? '🔑 Forgot password? Reset it here' : 'Forgot password?'}</button>` : ''}
     </form>
     ${apkCardHtml('authApk')}
-    <p class="note">${mode === 'signup' ? 'Under-18 and 18+ spaces stay separated. Friends add you with your friend code. 🔒' : 'New here? Tap Sign Up to create an account.'}</p></div>`;
+    <p class="note">${mode === 'signup' ? 'Anyone on Nexus can connect and send friend requests. Friends add you with your friend code.' : 'New here? Tap Sign Up to create an account.'}</p></div>`;
   const apkBtn = $('#authApk'); if (apkBtn) apkBtn.onclick = openApkDownloadSheet;
   app.querySelectorAll('.seg button[data-m]').forEach(b => b.onclick = () => renderAuth(b.dataset.m));
   app.querySelectorAll('#ageseg button').forEach(b => b.onclick = () => { ageGroup = b.dataset.ag; app.querySelectorAll('#ageseg button').forEach(x => x.classList.toggle('on', x === b)); });

@@ -1,6 +1,6 @@
 // Nexus Owner Dashboard — All-in-One Studio, Rules & Ads Panel (nx80owner.js)
 // Only shown inside NX60 Owner Dashboard (Owner-only).
-// Age wall (u18 / 18+) remains strictly enforced and locked.
+// Cross-age friends and DMs (u18 / 18+) are open.
 (function () {
   'use strict';
 
@@ -69,8 +69,8 @@
 
       + '<div class="nx60-card">'
       + '<h4>🛡️ Safety &amp; Upload Limits</h4>'
-      + '<div style="padding:8px 10px;border-radius:10px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);font-size:12.5px;margin-bottom:10px">'
-      + '🔒 <b>u18 / 18+ Age Wall:</b> Strictly Enforced (Locked ON)'
+      + '<div style="padding:8px 10px;border-radius:10px;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.3);font-size:12.5px;margin-bottom:10px">'
+      + '🔓 <b>u18 / 18+ Age Wall:</b> Disabled (Cross-Age Friends & DMs Open)'
       + '</div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
       + '<div><label class="sub" style="display:block;margin-bottom:4px">Max Image (MB)</label><input class="in" type="number" min="1" max="50" id="nx80_imgMb" value="' + esc(u.maxImageMb || 10) + '"></div>'

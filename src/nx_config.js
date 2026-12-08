@@ -18,13 +18,13 @@
       text: '#F4F6FB'
     },
 
-    // Age-wall safety rules: under-18 and 18+ separation stays strictly enforced.
+    // Cross-age connections are open: any authenticated user can friend or DM regardless of age group.
     ageWall: Object.freeze({
-      enabled: true,
-      strictSeparation: true,
-      locked: true,
+      enabled: false,
+      strictSeparation: false,
+      locked: false,
       groups: Object.freeze(['u18', '18+']),
-      crossGroupAllowed: false
+      crossGroupAllowed: true
     }),
 
     // Upload & content limits

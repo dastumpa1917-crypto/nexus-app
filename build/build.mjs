@@ -1,4 +1,4 @@
-// Nexus production build (v42).
+// Nexus production build (v43).
 // Readable master copy: ../src   ->   shipped files: ../site (this is what gets published)
 // JS: terser (compress + mangle LOCAL names only; globals, property names and strings untouched; comments + console.debug stripped)
 // CSS: csso (no restructuring, just whitespace/comments/shorthand-safe minify)

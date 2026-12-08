@@ -67,7 +67,7 @@
     const paint = () => {
       const sv = R.pool === 'servers';
       el.innerHTML = `<div class="nx42-wrap">
-        <div class="nx42-hero"><div class="big">🎲</div><h2>Roulette</h2><p>Get matched at random with someone who is in Roulette right now, from your friends or your servers. Tap ⏭ Next to meet someone else.<br>${d.gate && d.gate.staff ? '🛡️ Staff access: you only meet ' + h(d.gate.who || '') + '.' : 'Only people ' + (d.gate && d.gate.bracket === '18p' ? '18+' : '16–17') + ' like you.'} Never strangers.</p></div>
+        <div class="nx42-hero"><div class="big">🎲</div><h2>Roulette</h2><p>Get matched at random with someone who is in Roulette right now, from your friends or your servers. Tap ⏭ Next to meet someone else.<br>Open to all your friends and servers. Never strangers.</p></div>
         <div class="nx42-lab">Who</div>
         <div class="nx42-seg" id="nx42pool">
           <button data-pool="friends" class="${R.pool === 'friends' ? 'on' : ''}">👥 All friends<small>${d.friends} friend${d.friends === 1 ? '' : 's'}</small></button>
@@ -88,11 +88,10 @@
   };
 
 
-  /* ---------- v43: the 16+ lock (the server decides; this only shows it) ---------- */
+  /* ---------- Profile completion prompt for Roulette ---------- */
   R.lock = function (m, el, d) {
     const g = d.gate || { lock: d.need_age ? 'no_profile' : 'need_dob', msg: '' };
-    const top = g.staff ? `<div class="nx42-hero nx43-lock"><div class="big">🔒</div><h2>Roulette is locked</h2><p>Staff meet only their own age group: under 18 with under 18, 18+ with 18+.</p></div>` // v44
-      : `<div class="nx42-hero nx43-lock"><div class="big">🔒</div><h2>Roulette is for 16+</h2><p>16–17 only meet 16–17. 18+ only meet 18+. Never mixed.</p></div>`;
+    const top = `<div class="nx42-hero nx43-lock"><div class="big">🔒</div><h2>Complete your profile</h2><p>Answer the short profile questions to start Roulette with friends or server members.</p></div>`;
     if (g.lock === 'no_profile') {
       el.innerHTML = `<div class="nx42-wrap">${top}<p class="nx42-tip">${h(g.msg || 'Answer the short profile questions first.')}</p><button class="nx42-start" id="nx42ob">Answer now</button></div>`;
       const b = document.getElementById('nx42ob'); if (b) b.onclick = () => { if (typeof nxobLoad === 'function') nxobLoad().then(cur => nxobForm({ cur, done: () => R.render(m) })).catch(e => tst(e.message)); };
