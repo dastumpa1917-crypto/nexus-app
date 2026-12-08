@@ -1,6 +1,6 @@
 /* Nexus v2.6 — permissions step, call permission check, Android app download, browser notifications.
    Every global here starts with nxp (an earlier build broke calls through a name clash). */
-const NXP_APK = { v: '2.5', url: '/download/nexus.apk' };
+const NXP_APK = { v: '1.0.0', url: 'https://github.com/dastumpa1917-crypto/nexus-app/releases/latest/download/Nexus.apk' };
 const nxpIsAndroid = /Android/i.test(navigator.userAgent);
 function nxpInApk() { return /NexusApp/.test(navigator.userAgent) || !!window.NexusAndroid; }
 function nxpApkJson() { try { return JSON.parse(window.NexusAndroid.permissions()); } catch (e) { return null; } }
@@ -149,21 +149,12 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
 if ('Notification' in window && Notification.permission === 'granted') nxpSwReady();
 /* Android browser: offer the real app */
 function nxpBanner() {
-  if (!nxpIsAndroid || nxpInApk() || document.querySelector('.nxp-banner')) return;
-  if (Date.now() - (+localStorage.getItem('nxp_ban_x') || 0) < 3 * 86400e3) return;
-  const b = document.createElement('div'); b.className = 'nxp-banner';
-  b.innerHTML = `<span class="nxp-bi">📲</span><span class="grow"><b>Get the Nexus app</b><small>for calls & notifications · v${NXP_APK.v}</small></span><a class="btn sm" href="${NXP_APK.url}" download="Nexus-v${NXP_APK.v}.apk">Download</a><button class="nxp-bx" aria-label="Close">✕</button>`;
-  b.querySelector('.nxp-bx').onclick = () => { localStorage.setItem('nxp_ban_x', String(Date.now())); b.remove(); };
-  b.querySelector('a').addEventListener('click', () => { setTimeout(() => { try { toast('Downloading Nexus v' + NXP_APK.v + '… open it from your notifications to install'); } catch (e) {} }, 300); });
-  document.body.appendChild(b);
+  if (typeof showApkBrowserPopup === 'function') showApkBrowserPopup(true);
 }
 (function nxpCss() {
   const s = document.createElement('style');
   s.textContent = `.nxp-chip{font-size:11px;font-weight:700;border:1px solid;border-radius:999px;padding:3px 8px;white-space:nowrap;margin-left:6px}
-.nxp-row{gap:10px}.nxp-row .btn.sm{margin-left:6px}.nxp-help .sub{margin-top:10px}
-.nxp-banner{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:90;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:rgba(24,22,40,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(160,140,255,.35);box-shadow:0 10px 30px rgba(0,0,0,.45);color:#fff;font-size:13px}
-.nxp-banner .grow{flex:1;display:flex;flex-direction:column;line-height:1.25}.nxp-banner small{color:#b9b4d6;font-size:11px}.nxp-banner .nxp-bi{font-size:22px}
-.nxp-banner .btn.sm{text-decoration:none;white-space:nowrap}.nxp-bx{background:none;border:0;color:#b9b4d6;font-size:16px;padding:4px 6px;cursor:pointer}`;
+.nxp-row{gap:10px}.nxp-row .btn.sm{margin-left:6px}.nxp-help .sub{margin-top:10px}`;
   document.head.appendChild(s);
 })();
-setTimeout(nxpBanner, 1200);
+
