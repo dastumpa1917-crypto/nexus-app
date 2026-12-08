@@ -26,7 +26,7 @@
       id: Number(row.numeric_id),
       _uuid: row.id,
       username: row.username || 'user',
-      display_name: row.display_name || row.username || 'Nexus User',
+      display_name: row.display_name || row.username || 'PARADOX',
       avatar: row.avatar || 'p:1',
       banner: row.banner || '#7C5CFF',
       bio: row.bio || '',
@@ -82,7 +82,7 @@
       const rawName = meta.username || meta.preferred_username || (u.email || '').split('@')[0] || meta.full_name || meta.name || 'user';
       const base = String(rawName).toLowerCase().replace(/[^a-z0-9_.]/g, '_').replace(/_+/g, '_').replace(/^[_.]+|[_.]+$/g, '').slice(0, 16) || 'user';
       const un = (base.length >= 3 ? base : 'user_' + base) + '_' + u.id.replace(/-/g, '').slice(0, 4);
-      const displayName = String(meta.display_name || meta.full_name || meta.name || (u.email || '').split('@')[0] || base).trim().slice(0, 32) || 'Nexus User';
+      const displayName = String(meta.display_name || meta.full_name || meta.name || (u.email || '').split('@')[0] || base).trim().slice(0, 32) || 'PARADOX';
       const row = {
         id: u.id,
         username: un,
@@ -928,9 +928,10 @@
       const likedSet = new Set((lkRes.data || []).map(x => Number(x.post_id)));
       const posts = (rows || []).map(r => ({
         id: Number(r.id),
-        kind: r.kind || 'photo',
-        media: r.media,
+        kind: (!r.media && r.caption) ? 'text' : (r.kind || 'photo'),
+        media: r.media || '',
         thumb: r.thumb || '',
+        tag: (!r.media && r.thumb) ? r.thumb : '',
         caption: r.caption || '',
         visibility: r.visibility || 'friends',
         likes: r.likes_count || 0,
@@ -966,11 +967,12 @@
         if (error) throw new Error(error.message);
         return { id: 100000000 + Number(ins.id) };
       }
+      const mediaVal = body.media != null ? String(body.media) : '';
       const { data: ins, error } = await sb.from('media_posts').insert({
         user_id: meRow.id,
         kind: body.kind === 'reel' ? 'reel' : 'photo',
-        media: body.media,
-        thumb: body.thumb || '',
+        media: mediaVal,
+        thumb: body.thumb || (body.kind === 'text' ? String(body.bg || '') : ''),
         caption: String(body.caption || '').slice(0, 1000),
         visibility: body.visibility === 'public' ? 'public' : 'friends',
         age_group: meRow.age_group

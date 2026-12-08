@@ -5,6 +5,7 @@ const SKEL = '<div class="skel" aria-label="Loading"><i></i><i></i><i></i><i></i
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const profLabel = u => (u && (u.display_name || u.username)) || 'PARADOX';
 const IC = {
   phone: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
   video: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>',
@@ -415,7 +416,7 @@ function renderPanel() {
     const f = S.filter.toLowerCase();
     const list = S.convs.filter(c => !f || convTitle(c).toLowerCase().includes(f));
     const keepFocus = document.activeElement?.id === 'q';
-    p.innerHTML = `<div class="phead"><span class="grow" style="text-transform:uppercase;letter-spacing:.5px">${esc(S.me.display_name)} <span style="color:var(--dim)">⌄</span></span><button class="iconbtn" data-act="newGroup" aria-label="New group">${IC.edit}</button></div>
+    p.innerHTML = `<div class="phead"><span class="grow" style="text-transform:uppercase;letter-spacing:.5px">${esc(profLabel(S.me))} <span style="color:var(--dim)">⌄</span></span><button class="iconbtn" data-act="newGroup" aria-label="New group">${IC.edit}</button></div>
       <label class="search">${IC.search}<input id="q" placeholder="Search chats" value="${esc(S.filter)}" aria-label="Search chats"></label>
       <div class="quick"><button data-act="gofriends" style="position:relative">${IC.friends}Friends${S.pending ? `<span class="badge" style="position:absolute;top:4px;right:6px;border-color:var(--bg3)">${S.pending}</span>` : ''}</button><button data-act="addByName">${IC.addUser}Add Friend</button><button data-act="newGroup">${IC.group}New Group</button><button data-act="scan">${IC.scan}Scan QR</button></div>
       <div class="scroll">
@@ -435,7 +436,7 @@ function renderPanel() {
     const s = S.servers.find(x => String(x.id) === String(S.rail));
     renderServerPanel(p, s);
   }
-  p.insertAdjacentHTML('beforeend', `<div class="userbar"><button class="ub-me" data-ub="status">${avatar(S.me, 36, true, 'var(--bg3)')}<span class="t"><b>${esc(S.me.display_name)}</b><small>${S.me.note ? '💭 ' + esc(S.me.note) : (STATUS[S.me.status] || STATUS.online)[0]}</small></span></button><button class="iconbtn" data-ub="settings" aria-label="Settings">${IC.gear}</button></div>`);
+  p.insertAdjacentHTML('beforeend', `<div class="userbar"><button class="ub-me" data-ub="status">${avatar(S.me, 36, true, 'var(--bg3)')}<span class="t"><b>${esc(profLabel(S.me))}</b><small>${S.me.note ? '💭 ' + esc(S.me.note) : (STATUS[S.me.status] || STATUS.online)[0]}</small></span></button><button class="iconbtn" data-ub="settings" aria-label="Settings">${IC.gear}</button></div>`);
   p.querySelector('[data-ub=status]').onclick = statusSheet; p.querySelector('[data-ub=settings]').onclick = settingsSheet;
   const ns = p.querySelector('.scroll'); if (ns) ns.scrollTop = sc;
 }
@@ -693,12 +694,13 @@ async function profileSheet(uid, server) {
   const u = d.user; const chips = roleChips(u);
   const online = u.status && u.status !== 'offline';
   const v = document.createElement('div'); v.className = 'veil upveil';
-  v.innerHTML = `<div class="upage" role="dialog" aria-modal="true" aria-label="Profile of ${esc(u.display_name)}">
-    <div class="uphead"><button class="back" data-x="back" aria-label="Back">${IC.back}</button><span class="ttl"><b>${esc(u.display_name)}</b>${u.username ? `<small>@${esc(u.username)}</small>` : ''}</span><button class="iconbtn" data-x="more" aria-label="More options">${IC.dots}</button></div>
+  const uName = profLabel(u);
+  v.innerHTML = `<div class="upage" role="dialog" aria-modal="true" aria-label="Profile of ${esc(uName)}">
+    <div class="uphead"><button class="back" data-x="back" aria-label="Back">${IC.back}</button><span class="ttl"><b>${esc(uName)}</b>${u.username ? `<small>@${esc(u.username)}</small>` : ''}</span><button class="iconbtn" data-x="more" aria-label="More options">${IC.dots}</button></div>
     <div class="upscroll">
       <div class="prof-banner up-banner" style="background:linear-gradient(135deg, ${esc(u.banner)}, ${esc(u.banner)}88 60%, #0D0F18)"><span class="prof-av">${avatar(u, 92)}</span></div>
       <div class="up-body">
-        <h2 class="prof-name">${esc(u.display_name)}${rb(u)}</h2>
+        <h2 class="prof-name">${esc(uName)}${rb(u)}</h2>
         ${u.username ? `<div class="prof-user">@${esc(u.username)}</div>` : ''}
         ${chips.length ? `<div class="badges">${chips.map(b => `<span class="bdg2" data-k="${esc(b[1])}" style="border-color:${b[2]}55;color:${b[2]}">${b[0]} ${b[1]}</span>`).join('')}</div>` : ''}
         <div class="pseen up-seen"><i class="updot ${online ? 'on' : ''}"></i>${online ? 'Online now' : (u.last_seen ? 'Last seen ' + ago(u.last_seen) : 'Offline')}</div>
@@ -760,7 +762,7 @@ function renderProfileTab(m) {
       <button class="pnote" data-x="status">${u.note ? '💭 ' + esc(u.note) : '+ Add a note'}</button>
       <span class="prof-av">${avatar(u, 92)}</span></div>
     <div class="prof-body">
-      <h2 class="prof-name">${esc(u.display_name)}${rb(u)}</h2><div class="prof-user">@${esc(u.username)} · <button class="linkbtn" data-x="status" style="display:inline;margin:0"><i class="dot ${st[1]}" style="display:inline-block;position:static;width:9px;height:9px;border:0;min-width:0;min-height:0;border-radius:50%"></i> ${st[0]}</button></div>
+      <h2 class="prof-name">${esc(profLabel(u))}${rb(u)}</h2><div class="prof-user">@${esc(u.username || 'paradox')} · <button class="linkbtn" data-x="status" style="display:inline;margin:0"><i class="dot ${st[1]}" style="display:inline-block;position:static;width:9px;height:9px;border:0;min-width:0;min-height:0;border-radius:50%"></i> ${st[0]}</button></div>
       <div class="badges">${badges.map(b => `<span class="bdg2" data-k="${esc(b[1])}" style="border-color:${b[2]}55;color:${b[2]}">${b[0]} ${b[1]}</span>`).join('')}</div>
       ${ig ? `<a class="nx-ig-pill" href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener noreferrer">📸 Instagram · @${esc(ig)} ↗</a>` : ''}
       <button class="btn full" data-x="edit" style="margin-top:14px">${sz(IC.edit, 18)} Edit Profile</button>
@@ -1534,7 +1536,7 @@ async function renderMediaTab(m) {
 
 function reelCard(r) {
   const mineOrOwner = Boolean(S.me && (S.me.role === 'owner' || (r.user_uuid && S.me._uuid && r.user_uuid === S.me._uuid) || (r.user?.id && r.user.id === S.me.id)));
-  const u = r.user || { id: 0, display_name: 'Nexus User', username: 'user', avatar: 'p:1' };
+  const u = r.user || { id: 0, display_name: 'PARADOX', username: 'paradox', avatar: 'p:1' };
   const extUrl = r.original_url || ('https://www.instagram.com/reel/' + encodeURIComponent(r.reel_code) + '/');
   const embedUrl = r.embed_url || ('https://www.instagram.com/reel/' + encodeURIComponent(r.reel_code) + '/embed/captioned/');
   return `<article class="reel-card" data-rid="${esc(String(r.id))}">
@@ -1542,8 +1544,8 @@ function reelCard(r) {
       <div class="reel-author" data-ruser="${u.id || 0}">
         ${avatar({ ...u, status: 'offline' }, 40, false)}
         <div class="reel-meta">
-          <b>${esc(u.display_name)}${rb(u)}</b>
-          <small>@${esc(u.username || 'user')} · ${fbDate(r.created_at)}</small>
+          <b>${esc(profLabel(u))}${rb(u)}</b>
+          <small>@${esc(u.username || 'paradox')} · ${fbDate(r.created_at)}</small>
         </div>
       </div>
       ${mineOrOwner ? `<button type="button" class="iconbtn sm reel-del" data-rdel="${esc(String(r.id))}" aria-label="Delete reel" title="Delete reel">${IC.trash}</button>` : ''}
@@ -1561,10 +1563,10 @@ function reelCard(r) {
 
 function postCard(p) {
   return `<article class="fbpost" data-pid="${p.id}">
-    <div class="post-head">${avatar({ ...p.user, status: 'offline' }, 42, false)}<span class="t"><b>${esc(p.user.display_name)}${rb(p.user)}</b><small>${fbDate(p.created_at)} ${p.visibility === 'public' ? '· 🌍' : '· 👥'}</small></span><button class="iconbtn sm" data-pmenu="${p.id}" aria-label="Post menu">${IC.dots}</button></div>
+    <div class="post-head">${avatar({ ...p.user, status: 'offline' }, 42, false)}<span class="t"><b>${esc(profLabel(p.user))}${rb(p.user)}</b><small>${fbDate(p.created_at)} ${p.visibility === 'public' ? '· 🌍' : '· 👥'}</small></span><button class="iconbtn sm" data-pmenu="${p.id}" aria-label="Post menu">${IC.dots}</button></div>
     ${p.caption ? `<div class="fb-cap">${linkify(p.caption)}</div>` : ''}
-    <div class="post-img" data-dbl="${p.id}">${p.kind === 'reel' ? `<video src="${esc(p.media)}" ${p.thumb ? `poster="${esc(p.thumb)}"` : ''} controls playsinline preload="metadata" style="width:100%;max-height:70vh;background:#000"></video>` : `<img src="${esc(p.media)}" alt="${esc(p.caption || 'photo post')}" loading="lazy">`}<span class="bigheart">❤️</span></div>
-    <div class="fb-actions"><button data-like="${p.id}" class="${p.liked ? 'liked' : ''}" aria-label="Like">${p.liked ? IC.heartF : IC.heart}<span>${fmtNum(p.likes)}</span></button><button data-cm="${p.id}" aria-label="Comments">${IC.comment}<span>${fmtNum(p.comments)}</span></button><button data-shr="${p.id}" aria-label="Send to friend">${IC.share}<span>Send</span></button><button data-dl="${esc(p.media)}" aria-label="Download">${DLI}<span>Save</span></button></div></article>`;
+    ${p.media ? `<div class="post-img" data-dbl="${p.id}">${p.kind === 'reel' ? `<video src="${esc(p.media)}" ${p.thumb ? `poster="${esc(p.thumb)}"` : ''} controls playsinline preload="metadata" style="width:100%;max-height:70vh;background:#000"></video>` : `<img src="${esc(p.media)}" alt="${esc(p.caption || 'photo post')}" loading="lazy">`}<span class="bigheart">❤️</span></div>` : ''}
+    <div class="fb-actions"><button data-like="${p.id}" class="${p.liked ? 'liked' : ''}" aria-label="Like">${p.liked ? IC.heartF : IC.heart}<span>${fmtNum(p.likes)}</span></button><button data-cm="${p.id}" aria-label="Comments">${IC.comment}<span>${fmtNum(p.comments)}</span></button><button data-shr="${p.id}" aria-label="Send to friend">${IC.share}<span>Send</span></button>${p.media ? `<button data-dl="${esc(p.media)}" aria-label="Download">${DLI}<span>Save</span></button>` : ''}</div></article>`;
 }
 
 function drawFeed(forceReels) {

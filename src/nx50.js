@@ -21,8 +21,8 @@
   // shop previews
   if (typeof pbPreview === 'function') {
     const o = pbPreview;
-    const nw = function (it) { try { if (it && it.slot === 'badge') { const x = item(it.id) || it; return `<div style="display:flex;align-items:center;justify-content:center;height:84px"><b style="font-size:14px">${h((S.me || {}).display_name || 'You')}</b><span class="nx40bd ${h(x.id)}" style="background:${h(x.color)}">${x.emoji} ${h(x.label)}</span></div>`; }
-      if (it && it.slot === 'theme') { const x = item(it.id) || it; return `<div class="nx40th-prev" style="--tha:${h(x.accent)};background:linear-gradient(160deg,${h(x.colors[0])},${h(x.colors[1])})"><i></i><b>${h((S.me || {}).display_name || 'You')}<small>@${h((S.me || {}).username || '')}</small></b></div>`; } } catch (e) {}
+    const nw = function (it) { try { if (it && it.slot === 'badge') { const x = item(it.id) || it; return `<div style="display:flex;align-items:center;justify-content:center;height:84px"><b style="font-size:14px">${h((S.me || {}).display_name || (S.me || {}).username || 'PARADOX')}</b><span class="nx40bd ${h(x.id)}" style="background:${h(x.color)}">${x.emoji} ${h(x.label)}</span></div>`; }
+      if (it && it.slot === 'theme') { const x = item(it.id) || it; return `<div class="nx40th-prev" style="--tha:${h(x.accent)};background:linear-gradient(160deg,${h(x.colors[0])},${h(x.colors[1])})"><i></i><b>${h((S.me || {}).display_name || (S.me || {}).username || 'PARADOX')}<small>@${h((S.me || {}).username || 'paradox')}</small></b></div>`; } } catch (e) {}
       return o.apply(this, arguments); };
     try { pbPreview = nw; } catch (e) {} window.pbPreview = nw;
   }

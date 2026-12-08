@@ -59,7 +59,7 @@
   });
   wrap('nxpsMini', (o, a) => {
     const id = a[0]; const it = typeof nxpsItem === 'function' ? nxpsItem(id) : null; const me = (typeof S !== 'undefined' && S.me) || {};
-    if (it && it.slot === 'nameplate') return `<div class="nxps-mini"><div class="mb" style="display:flex;align-items:center;justify-content:center"><span class="nx51c-np nx51c-anim" data-np="${esc2(id)}" style="font-size:14px;font-weight:700">${esc2(me.display_name || 'Your name')}</span></div></div>`;
+    if (it && it.slot === 'nameplate') return `<div class="nxps-mini"><div class="mb" style="display:flex;align-items:center;justify-content:center"><span class="nx51c-np nx51c-anim" data-np="${esc2(id)}" style="font-size:14px;font-weight:700">${esc2(me.display_name || me.username || 'PARADOX')}</span></div></div>`;
     if (it && it.slot === 'pframe') return `<div class="nxps-mini"><div class="mb nx51c-pf nx51c-anim nx51c-pf-${esc2(id)}" style="position:relative">${nxpsAv(me, 46)}</div></div>`;
     if (it && it.slot === 'pfx') return `<div class="nxps-mini">${nxpsAv(me, 64, { pfx: id })}</div>`;
     return o.apply(this, a);
