@@ -293,6 +293,268 @@
     return typeof S !== 'undefined' && Array.isArray(S.servers) && S.servers.some(sv => (sv.channels || []).some(ch => Number(ch.id) === Number(cid)));
   }
 
+  function mapMediaPost(r, user, liked) {
+    let rawMedia = r.media || '';
+    let images = [];
+    if (typeof rawMedia === 'string' && rawMedia.startsWith('[')) {
+      try {
+        const arr = JSON.parse(rawMedia);
+        if (Array.isArray(arr)) images = arr.filter(Boolean).map(String);
+      } catch {}
+    }
+    if (!images.length && rawMedia) images = [rawMedia];
+    const media = images[0] || '';
+    const isText = (!media && !!r.caption);
+    const rawThumb = String(r.thumb || '').trim();
+    const isTagLike = rawThumb && !/^(https?:|data:|blob:)/i.test(rawThumb);
+    return {
+      id: Number(r.id),
+      kind: isText ? 'text' : (r.kind || 'photo'),
+      media,
+      images: isText ? [] : images,
+      thumb: isText || isTagLike ? '' : rawThumb,
+      tag: isText ? (rawThumb || 'p') : (isTagLike ? rawThumb.replace(/^#/, '') : ''),
+      caption: r.caption || '',
+      visibility: r.visibility === 'public' ? 'public' : 'friends',
+      likes: r.likes_count || 0,
+      comments: r.comments_count || 0,
+      liked: !!liked,
+      created_at: Date.parse(r.created_at),
+      user
+    };
+  }
+
+  /* ---------- Roulette / Mach mode (NX42RL via Supabase Realtime Presence + Broadcast) ---------- */
+  const RL_ICE = [
+    'What song has been stuck in your head this week?',
+    'Coffee, tea, or iced something?',
+    'Best movie or series you watched recently?',
+    'What are you hyped for right now?',
+    'If you could teleport anywhere for 1 hour, where?',
+    'Night owl or early bird?'
+  ];
+  const rlState = {
+    active: false,
+    pool: 'friends',
+    mode: 'voice',
+    queueAt: 0,
+    match: null,
+    lastPartner: null,
+    lastEndAt: 0,
+    blocked: new Set(),
+    ch: null,
+    ready: false,
+    myFriends: [],
+    myServers: [],
+    myBlk: new Set(),
+    bracket: null
+  };
+
+  function rlDobKey(uuid) { return 'nx_rl_dob_' + (uuid || meRow?.id || 'anon'); }
+  function rlAgeFromDob(dob) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dob || ''));
+    if (!m) return null;
+    const now = new Date();
+    let age = now.getFullYear() - Number(m[1]);
+    const mm = now.getMonth() + 1 - Number(m[2]);
+    if (mm < 0 || (mm === 0 && now.getDate() < Number(m[3]))) age--;
+    return age;
+  }
+  function rlGateForMe() {
+    if (!meRow) return { ok: false, bracket: '18p', staff: false, who: '18+', lock: 'no_profile' };
+    const isAdult = meRow.age_group === '18+';
+    const staff = meRow.role === 'owner' || meRow.role === 'elder';
+    if (staff) {
+      return { ok: true, bracket: isAdult ? '18p' : '16_17', staff: true, who: isAdult ? '18+' : 'under 18' };
+    }
+    if (isAdult) {
+      return { ok: true, bracket: '18p', staff: false, who: '18+' };
+    }
+    const dob = localStorage.getItem(rlDobKey(meRow.id));
+    if (!dob) return { ok: false, bracket: '16_17', staff: false, who: '16–17', lock: 'need_dob', msg: 'Enter your birthday once to confirm you are 16+.' };
+    const age = rlAgeFromDob(dob);
+    if (age == null || age < 16) return { ok: false, bracket: '16_17', staff: false, who: '16–17', lock: 'under16', msg: 'Roulette is locked for users under 16.' };
+    return { ok: true, bracket: age >= 18 ? '18p' : '16_17', staff: false, who: age >= 18 ? '18+' : '16–17' };
+  }
+  async function myServerIds() {
+    if (!meRow) return [];
+    const { data } = await sb.from('server_members').select('server_id').eq('user_id', meRow.id);
+    return [...new Set((data || []).map(r => Number(r.server_id)))];
+  }
+  function rlMatchId(a, b, ts) {
+    const s = [a, b].sort().join(':') + ':' + ts;
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return 100000 + (Math.abs(h) % 800000000);
+  }
+  function rlEmit(payload) {
+    if (typeof onEvent === 'function') {
+      try { onEvent('rl42', payload); } catch {}
+    }
+  }
+  async function rlSyncPresence() {
+    if (!rlState.ch || !rlState.ready || !meRow) return;
+    await rlState.ch.track({
+      uuid: meRow.id,
+      numId: mapProf(meRow).id,
+      pool: rlState.pool,
+      mode: rlState.mode,
+      age_group: meRow.age_group,
+      servers: rlState.myServers,
+      matchedWith: rlState.match ? rlState.match.other._uuid : null,
+      ts: rlState.queueAt
+    }).catch(() => {});
+  }
+  async function rlAcceptPeer(peerUuid, matchId, initiator, ice) {
+    if (!meRow || !rlState.active || rlState.match) return null;
+    await fetchProfilesByUuids([peerUuid]);
+    const other = profByUuid.get(peerUuid);
+    if (!other) return null;
+    const isFriend = rlState.myFriends.includes(peerUuid);
+    const strict = rlState.pool === 'servers';
+    const match = {
+      id: Number(matchId),
+      other,
+      friends: isFriend,
+      strict,
+      initiator: !!initiator,
+      their_cam: false,
+      ice: ice || RL_ICE[Number(matchId) % RL_ICE.length]
+    };
+    rlState.match = match;
+    rlState.lastPartner = peerUuid;
+    await rlSyncPresence();
+    return match;
+  }
+  function rlTryMatch() {
+    if (!rlState.ch || !rlState.active || rlState.match || !meRow) return null;
+    const pres = rlState.ch.presenceState() || {};
+    const friendSet = new Set(rlState.myFriends);
+    const srvSet = new Set(rlState.myServers);
+    const candidates = [];
+    for (const [key, list] of Object.entries(pres)) {
+      const p = Array.isArray(list) ? list[0] : list;
+      if (!p || !p.uuid || p.uuid === meRow.id) continue;
+      if (p.matchedWith) continue;
+      if (p.age_group !== meRow.age_group) continue;
+      if (p.pool !== rlState.pool || p.mode !== rlState.mode) continue;
+      if (rlState.blocked.has(p.uuid) || rlState.myBlk.has(p.uuid)) continue;
+      if (rlState.lastPartner === p.uuid && Date.now() - rlState.lastEndAt < 2500) continue;
+      const poolOk = rlState.pool === 'friends'
+        ? friendSet.has(p.uuid)
+        : (Array.isArray(p.servers) && p.servers.some(sid => srvSet.has(Number(sid))));
+      if (!poolOk) continue;
+      candidates.push(p);
+    }
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => (a.uuid < b.uuid ? -1 : 1));
+    const peer = candidates[0];
+    // Deterministic initiator lowers race condition: lexicographically smaller UUID sends the match invite
+    if (meRow.id < peer.uuid) {
+      const mid = rlMatchId(meRow.id, peer.uuid, Date.now());
+      const ice = RL_ICE[mid % RL_ICE.length];
+      rlAcceptPeer(peer.uuid, mid, true, ice).then(match => {
+        if (!match) return;
+        rlState.ch?.send({
+          type: 'broadcast',
+          event: 'rl42',
+          payload: {
+            to: peer.uuid,
+            from: meRow.id,
+            action: 'match',
+            matchId: mid,
+            pool: rlState.pool,
+            mode: rlState.mode,
+            age_group: meRow.age_group,
+            ice
+          }
+        }).catch(() => {});
+        rlEmit({ action: 'match', match });
+      });
+    }
+    return null;
+  }
+  async function ensureRlChannel() {
+    if (!sb || !meRow) return;
+    if (rlState.ch && rlState.bracket === meRow.age_group) return;
+    if (rlState.ch) {
+      await sb.removeChannel(rlState.ch).catch(() => {});
+      rlState.ch = null;
+      rlState.ready = false;
+    }
+    const bracket = meRow.age_group;
+    rlState.bracket = bracket;
+    const ch = sb.channel('nx-rl-' + bracket, {
+      config: { presence: { key: meRow.id }, broadcast: { self: false } }
+    });
+    ch.on('presence', { event: 'sync' }, () => { rlTryMatch(); })
+      .on('presence', { event: 'join' }, () => { rlTryMatch(); })
+      .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+        if (!rlState.match || !Array.isArray(leftPresences)) return;
+        const leftMePeer = leftPresences.some(p => p && p.uuid === rlState.match?.other?._uuid);
+        if (leftMePeer) {
+          const id = rlState.match.id;
+          rlState.match = null;
+          rlState.lastEndAt = Date.now();
+          rlSyncPresence();
+          rlEmit({ action: 'end', id, why: 'leave' });
+        }
+      })
+      .on('broadcast', { event: 'rl42' }, async ({ payload }) => {
+        if (!payload || !meRow || (payload.to && payload.to !== meRow.id)) return;
+        if (payload.action === 'match') {
+          if (!rlState.active || rlState.match || payload.age_group !== meRow.age_group) return;
+          if (payload.pool !== rlState.pool || payload.mode !== rlState.mode) return;
+          if (rlState.blocked.has(payload.from) || rlState.myBlk.has(payload.from)) return;
+          const match = await rlAcceptPeer(payload.from, payload.matchId, false, payload.ice);
+          if (match) rlEmit({ action: 'match', match });
+          return;
+        }
+        if (payload.action === 'end') {
+          if (rlState.match && Number(rlState.match.id) === Number(payload.id)) {
+            rlState.match = null;
+            rlState.lastEndAt = Date.now();
+            await rlSyncPresence();
+            rlEmit({ action: 'end', id: Number(payload.id), why: payload.why || 'leave' });
+          }
+          return;
+        }
+        if (payload.action === 'sig' || payload.action === 'cam') {
+          if (rlState.match && Number(rlState.match.id) === Number(payload.id)) {
+            rlEmit(payload);
+          }
+        }
+      });
+    await new Promise(res => {
+      let settled = false;
+      const done = () => { if (!settled) { settled = true; res(); } };
+      ch.subscribe(status => {
+        if (status === 'SUBSCRIBED') { rlState.ready = true; done(); }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') done();
+      });
+      setTimeout(done, 2500);
+    });
+    rlState.ch = ch;
+  }
+  async function rlLeave(why = 'leave') {
+    const cur = rlState.match;
+    if (cur && rlState.ch) {
+      await rlState.ch.send({
+        type: 'broadcast',
+        event: 'rl42',
+        payload: { to: cur.other._uuid, id: cur.id, action: 'end', why }
+      }).catch(() => {});
+    }
+    rlState.active = false;
+    rlState.match = null;
+    if (rlState.ch && sb) {
+      await rlState.ch.untrack().catch(() => {});
+      await sb.removeChannel(rlState.ch).catch(() => {});
+      rlState.ch = null;
+      rlState.ready = false;
+    }
+  }
+
   let lastSeenBeat = 0;
   async function buildSync() {
     const me = await ensureMe();
@@ -600,22 +862,26 @@
     if (cleanPath.startsWith('/user/') && cleanPath.endsWith('/posts')) {
       const uid = cleanPath.split('/')[2];
       const target = await fetchProfileByNumOrUuid(uid);
-      if (!target) return { posts: [] };
-      const [mpRes, omRes] = await Promise.all([
-        sb.from('media_posts').select('*').eq('user_id', target._uuid).order('id', { ascending: false }).limit(60),
-        sb.from('open_media_videos').select('*').eq('user_id', target._uuid).order('id', { ascending: false }).limit(30)
+      if (!target || target.age_group !== meRow.age_group) return { posts: [] };
+      const [frUuids, blkSet, mpRes, omRes] = await Promise.all([
+        myFriendUuids(),
+        myBlockUuids(),
+        sb.from('media_posts').select('*').eq('user_id', target._uuid).eq('age_group', meRow.age_group).order('id', { ascending: false }).limit(60),
+        sb.from('open_media_videos').select('*').eq('user_id', target._uuid).eq('age_group', meRow.age_group).order('id', { ascending: false }).limit(30)
       ]);
-      const photos = (mpRes.data || []).map(r => ({
-        id: Number(r.id), kind: r.kind || 'photo', media: r.media, thumb: r.thumb || '', caption: r.caption || '',
-        visibility: r.visibility, likes: r.likes_count || 0, comments: r.comments_count || 0, liked: false,
-        created_at: Date.parse(r.created_at), user: target, user_id: target.id
-      }));
-      const vids = (omRes.data || []).map(r => ({
-        id: 100000000 + Number(r.id), _vidId: Number(r.id), kind: r.kind || 'video', media: r.video_url,
-        thumb: r.thumb || '', title: r.title, caption: r.description || '', tag: r.tag || 'Anime',
-        views: r.views || 0, likes: r.likes_count || 0, comments: r.comments_count || 0,
-        created_at: Date.parse(r.created_at), user: target, user_id: target.id
-      }));
+      if (blkSet.has(target._uuid) && target._uuid !== meRow.id) return { posts: [] };
+      const canSeeFriends = target._uuid === meRow.id || frUuids.includes(target._uuid);
+      const photos = (mpRes.data || [])
+        .filter(r => canSeeFriends || r.visibility === 'public')
+        .map(r => ({ ...mapMediaPost(r, target, false), user_id: target.id }));
+      const vids = (omRes.data || [])
+        .filter(r => canSeeFriends || r.visibility === 'public')
+        .map(r => ({
+          id: 100000000 + Number(r.id), _vidId: Number(r.id), kind: r.kind || 'video', media: r.video_url,
+          thumb: r.thumb || '', title: r.title, caption: r.description || '', tag: r.tag || 'Anime',
+          views: r.views || 0, likes: r.likes_count || 0, comments: r.comments_count || 0,
+          created_at: Date.parse(r.created_at), user: target, user_id: target.id
+        }));
       return { posts: [...photos, ...vids].sort((a, b) => b.created_at - a.created_at) };
     }
 
@@ -918,28 +1184,28 @@
 
     // Media Feed (media_posts)
     if (cleanPath === '/feed') {
-      const { data: rows, error } = await sb.from('media_posts').select('*').eq('age_group', meRow.age_group).order('id', { ascending: false }).limit(50);
-      if (error) throw new Error(error.message);
-      const ids = (rows || []).map(r => r.id);
+      const beforeId = Number(params.get('before') || 0);
+      const scope = params.get('scope') || 'all';
+      let q = sb.from('media_posts').select('*').eq('age_group', meRow.age_group).order('id', { ascending: false }).limit(80);
+      if (beforeId > 0) q = q.lt('id', beforeId);
+      const [feedRes, frUuids, blkSet] = await Promise.all([q, myFriendUuids(), myBlockUuids()]);
+      if (feedRes.error) throw new Error(feedRes.error.message);
+      const friendSet = new Set(frUuids);
+      const visible = (feedRes.data || []).filter(r => {
+        if (blkSet.has(r.user_id)) return false;
+        const canSee = r.visibility === 'public' || r.user_id === meRow.id || friendSet.has(r.user_id);
+        if (!canSee) return false;
+        if (scope === 'public') return r.visibility === 'public';
+        if (scope === 'friends') return r.visibility === 'friends';
+        return true;
+      }).slice(0, 50);
+      const ids = visible.map(r => r.id);
       const [_, lkRes] = await Promise.all([
-        fetchProfilesByUuids((rows || []).map(r => r.user_id)),
+        fetchProfilesByUuids(visible.map(r => r.user_id)),
         ids.length ? sb.from('post_likes').select('post_id').eq('user_id', meRow.id).in('post_id', ids) : Promise.resolve({ data: [] })
       ]);
       const likedSet = new Set((lkRes.data || []).map(x => Number(x.post_id)));
-      const posts = (rows || []).map(r => ({
-        id: Number(r.id),
-        kind: (!r.media && r.caption) ? 'text' : (r.kind || 'photo'),
-        media: r.media || '',
-        thumb: r.thumb || '',
-        tag: (!r.media && r.thumb) ? r.thumb : '',
-        caption: r.caption || '',
-        visibility: r.visibility || 'friends',
-        likes: r.likes_count || 0,
-        comments: r.comments_count || 0,
-        liked: likedSet.has(Number(r.id)),
-        created_at: Date.parse(r.created_at),
-        user: profByUuid.get(r.user_id) || me
-      }));
+      const posts = visible.map(r => mapMediaPost(r, profByUuid.get(r.user_id) || me, likedSet.has(Number(r.id))));
       return { posts };
     }
 
@@ -967,12 +1233,18 @@
         if (error) throw new Error(error.message);
         return { id: 100000000 + Number(ins.id) };
       }
-      const mediaVal = body.media != null ? String(body.media) : '';
+      const imgs = Array.isArray(body.images) ? body.images.filter(Boolean).map(String) : [];
+      const isText = body.kind === 'text';
+      const mediaVal = isText
+        ? ''
+        : (imgs.length > 1 ? JSON.stringify(imgs) : String(body.media != null ? body.media : (imgs[0] || '')));
+      const cleanTag = String(body.tag || '').trim().replace(/^#/, '').slice(0, 32);
+      const thumbVal = isText ? String(body.bg || 'p') : (cleanTag || String(body.thumb || ''));
       const { data: ins, error } = await sb.from('media_posts').insert({
         user_id: meRow.id,
         kind: body.kind === 'reel' ? 'reel' : 'photo',
         media: mediaVal,
-        thumb: body.thumb || (body.kind === 'text' ? String(body.bg || '') : ''),
+        thumb: thumbVal,
         caption: String(body.caption || '').slice(0, 1000),
         visibility: body.visibility === 'public' ? 'public' : 'friends',
         age_group: meRow.age_group
@@ -1030,8 +1302,15 @@
 
     if (cleanPath.startsWith('/post/') && cleanPath.endsWith('/delete')) {
       const rawId = Number(cleanPath.split('/')[2]);
-      if (rawId >= 100000000) await sb.from('open_media_videos').delete().eq('id', rawId - 100000000).eq('user_id', meRow.id);
-      else await sb.from('media_posts').delete().eq('id', rawId).eq('user_id', meRow.id);
+      if (rawId >= 100000000) {
+        let q = sb.from('open_media_videos').delete().eq('id', rawId - 100000000);
+        if (meRow.role !== 'owner') q = q.eq('user_id', meRow.id);
+        await q;
+      } else {
+        let q = sb.from('media_posts').delete().eq('id', rawId);
+        if (meRow.role !== 'owner') q = q.eq('user_id', meRow.id);
+        await q;
+      }
       return { ok: true };
     }
 
@@ -1043,9 +1322,15 @@
         await fetchProfilesByUuids((rows || []).map(r => r.user_id));
         return { comments: (rows || []).map(r => ({ id: 100000000 + Number(r.id), body: r.body, created_at: Date.parse(r.created_at), user: profByUuid.get(r.user_id) || me })) };
       }
-      const { data: rows } = await sb.from('post_comments').select('*').eq('post_id', rawId).order('id', { ascending: true });
-      await fetchProfilesByUuids((rows || []).map(r => r.user_id));
-      return { comments: (rows || []).map(r => ({ id: Number(r.id), body: r.body, created_at: Date.parse(r.created_at), user: profByUuid.get(r.user_id) || me })) };
+      const [{ data: rows }, { data: postRow }] = await Promise.all([
+        sb.from('post_comments').select('*').eq('post_id', rawId).order('id', { ascending: true }),
+        sb.from('media_posts').select('*').eq('id', rawId).maybeSingle()
+      ]);
+      await fetchProfilesByUuids([...(rows || []).map(r => r.user_id), ...(postRow ? [postRow.user_id] : [])]);
+      return {
+        post: postRow ? mapMediaPost(postRow, profByUuid.get(postRow.user_id) || me, false) : null,
+        comments: (rows || []).map(r => ({ id: Number(r.id), body: r.body, created_at: Date.parse(r.created_at), user: profByUuid.get(r.user_id) || me }))
+      };
     }
 
     if (cleanPath.startsWith('/comment/') && cleanPath.endsWith('/delete')) {
@@ -1137,6 +1422,134 @@
       return { ok: true };
     }
 
+    // Roulette / Mach mode (NX42RL)
+    if (cleanPath === '/v42/rl/info') {
+      const [frUuids, srvIds] = await Promise.all([myFriendUuids(), myServerIds()]);
+      rlState.myFriends = frUuids;
+      rlState.myServers = srvIds;
+      const gate = rlGateForMe();
+      return {
+        friends: frUuids.length,
+        servers: srvIds.length,
+        locked: !gate.ok,
+        need_age: false,
+        gate
+      };
+    }
+
+    if (cleanPath === '/v43/rl/dob') {
+      const dob = String(body.dob || '').trim();
+      const age = rlAgeFromDob(dob);
+      if (age == null || age < 5 || age > 120) throw new Error('Pick a valid birthday');
+      localStorage.setItem(rlDobKey(meRow.id), dob);
+      const gate = rlGateForMe();
+      return { gate };
+    }
+
+    if (cleanPath === '/v42/rl/start') {
+      const gate = rlGateForMe();
+      if (!gate.ok) return { state: 'off', locked: true, gate };
+      const [frUuids, srvIds, blkSet] = await Promise.all([myFriendUuids(), myServerIds(), myBlockUuids()]);
+      rlState.pool = body.pool === 'servers' ? 'servers' : 'friends';
+      rlState.mode = body.mode === 'video' ? 'video' : 'voice';
+      rlState.active = true;
+      rlState.match = null;
+      rlState.queueAt = Date.now();
+      rlState.myFriends = frUuids;
+      rlState.myServers = srvIds;
+      rlState.myBlk = blkSet;
+      await ensureRlChannel();
+      await rlSyncPresence();
+      rlTryMatch();
+      return rlState.match ? { state: 'matched', match: rlState.match } : { state: 'waiting' };
+    }
+
+    if (cleanPath === '/v42/rl/poll') {
+      if (!rlState.active) return { state: 'off' };
+      if (!rlState.match) rlTryMatch();
+      return rlState.match ? { state: 'matched', match: rlState.match } : { state: 'waiting' };
+    }
+
+    if (cleanPath === '/v42/rl/leave') {
+      await rlLeave('leave');
+      return { ok: true };
+    }
+
+    if (cleanPath.startsWith('/v42/rl/m/')) {
+      const parts = cleanPath.split('/');
+      const mid = Number(parts[4]);
+      const action = parts[5] || '';
+      const cur = rlState.match;
+      const peerUuid = cur && Number(cur.id) === mid ? cur.other._uuid : null;
+
+      if (action === 'next') {
+        if (peerUuid && rlState.ch) {
+          await rlState.ch.send({ type: 'broadcast', event: 'rl42', payload: { to: peerUuid, id: mid, action: 'end', why: 'skip' } }).catch(() => {});
+        }
+        rlState.match = null;
+        rlState.lastEndAt = Date.now();
+        await rlSyncPresence();
+        rlTryMatch();
+        return rlState.match ? { state: 'matched', match: rlState.match } : { state: 'waiting' };
+      }
+
+      if (action === 'sig' && peerUuid && rlState.ch) {
+        await rlState.ch.send({ type: 'broadcast', event: 'rl42', payload: { to: peerUuid, id: mid, action: 'sig', sig: body.sig } }).catch(() => {});
+        return { ok: true };
+      }
+
+      if (action === 'cam' && peerUuid && rlState.ch) {
+        await rlState.ch.send({ type: 'broadcast', event: 'rl42', payload: { to: peerUuid, id: mid, action: 'cam', on: !!body.on } }).catch(() => {});
+        return { ok: true };
+      }
+
+      if (action === 'report') {
+        if (peerUuid) {
+          rlState.blocked.add(peerUuid);
+          if (rlState.ch) await rlState.ch.send({ type: 'broadcast', event: 'rl42', payload: { to: peerUuid, id: mid, action: 'end', why: 'report' } }).catch(() => {});
+          const { data: rep } = await sb.from('reports').insert({
+            reporter_id: meRow.id,
+            target_user_id: peerUuid,
+            reason: String(body.reason || 'Roulette report')
+          }).select('id').maybeSingle();
+          rlState.match = null;
+          return { report_id: rep ? Number(rep.id) : Date.now() };
+        }
+        return { report_id: Date.now() };
+      }
+
+      if (action === 'why') {
+        if (peerUuid || body.reason) {
+          await sb.from('reports').insert({
+            reporter_id: meRow.id,
+            target_user_id: peerUuid || null,
+            reason: 'Roulette detail: ' + String(body.reason || '')
+          }).catch(() => {});
+        }
+        return { ok: true };
+      }
+
+      if (action === 'block') {
+        if (peerUuid) {
+          rlState.blocked.add(peerUuid);
+          if (rlState.ch) await rlState.ch.send({ type: 'broadcast', event: 'rl42', payload: { to: peerUuid, id: mid, action: 'end', why: 'block' } }).catch(() => {});
+          await sb.from('blocks').upsert({ blocker: meRow.id, blocked: peerUuid });
+        }
+        rlState.match = null;
+        return { ok: true };
+      }
+      return { ok: true };
+    }
+
+    if (cleanPath === '/mod/v43/dob') {
+      return { set: false, age: null };
+    }
+    if (cleanPath === '/mod/v44/rlgrp') {
+      const target = body.user_id ? await fetchProfileByNumOrUuid(body.user_id) : null;
+      const isStaff = target && (target.role === 'owner' || target.role === 'elder');
+      return { staff: !!isStaff, grp: target?.age_group === '18+' ? 'adult' : 'minor', can_reset: false };
+    }
+
     // Safe defaults for legacy auxiliary modules so UI tabs never console-error
     if (cleanPath === '/notifs') return { notifs: [], unread: 0 };
     if (cleanPath === '/v40/prefs') return { prefs: {} };
@@ -1176,12 +1589,6 @@
           onEvent('del', { id: Number(old.id), conv_id: Number(old.conv_id || old.channel_id) });
         }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'media_reels' }, () => {
-        if (typeof S !== 'undefined') {
-          S.media && (S.media.reels = null);
-          if (S.tab === 'media' && typeof renderMediaTab === 'function') renderMediaTab(document.getElementById('main'));
-        }
-      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'media_posts' }, () => {
         if (typeof S !== 'undefined') {
           S.media && (S.media.posts = null);
@@ -1211,6 +1618,7 @@
   }
 
   function stopRealtime() {
+    rlLeave('leave').catch(() => {});
     if (rtChannel && sb) {
       sb.removeChannel(rtChannel).catch(() => {});
       rtChannel = null;

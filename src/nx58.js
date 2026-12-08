@@ -135,7 +135,7 @@
     if (R.st === 'done') {
       stage = `<div class="nx42-done"><div class="big">${R.doneIcon || '✅'}</div><h2>${h(R.doneTitle || 'Done')}</h2><p>${h(R.doneText || '')}</p><button class="btn" id="nx42again">🎲 Start again</button><button class="btn sec" id="nx42close">Close</button></div>`;
     } else if (!m) {
-      stage = `<div class="nx42-who"><div class="nx42-dice">🎲</div><h2>Finding someone…</h2><p>${R.pool === 'friends' ? 'Looking for a friend' : 'Looking for someone from your servers'} who is in Roulette right now</p>${R.waitNote ? `<p class="nx42-camoff">${h(R.waitNote)}</p>` : ''}</div${R.hint ? `<p class="nx42-camoff" id="nx49nobody">😕 No one is in Roulette right now.<br>Roulette only matches your ${R.pool === 'friends' ? 'friends' : 'server members'} (same age group) who also have Roulette open. Ask someone to open Roulette and tap Start. You will connect as soon as they do. You can wait here.</p>` : ''}</div>`;
+      stage = `<div class="nx42-who"><div class="nx42-dice">🎲</div><h2>Finding someone…</h2><p>${R.pool === 'friends' ? 'Looking for a friend' : 'Looking for someone from your servers'} who is in Roulette right now</p>${R.waitNote ? `<p class="nx42-camoff">${h(R.waitNote)}</p>` : ''}${R.hint ? `<p class="nx42-camoff" id="nx49nobody">😕 No one is in Roulette right now.<br>Roulette only matches your ${R.pool === 'friends' ? 'friends' : 'server members'} (same age group) who also have Roulette open. Ask someone to open Roulette and tap Start. You will connect as soon as they do. You can wait here.</p>` : ''}</div>`;
       bar = `<div class="b red" id="nx42end"><i>⏹</i>End</div>`;
     } else {
       const o = m.other || {}; const vid = R.mode === 'video';
@@ -287,7 +287,7 @@
     };
     try { onEvent = nw; } catch (e) {} window.onEvent = nw;
   }
-  window.addEventListener('pagehide', () => { if (R.open) { try { navigator.sendBeacon && fetch('/api/v42/rl/leave', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (S.token || localStorage.getItem('nx_token') || '') }, body: '{}' }); } catch (e) {} } });
+  window.addEventListener('pagehide', () => { if (R.open) { try { api('/v42/rl/leave', { body: {} }).catch(() => {}); } catch (e) {} } });
 })();
 
 /* v43 (NX43RL): Elders Panel → user → Roulette birthday (age only, never the date) + Clear, so a wrong birthday can be entered again */

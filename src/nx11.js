@@ -45,12 +45,7 @@ const MC_BGS = ['p', 'o', 'b', 'g', 'd'];
 (function () {
   if (typeof postCard !== 'function') return; const o = postCard;
   postCard = function (p) {
-    if (p && p.kind === 'text') {
-      const h = o({ ...p, kind: 'photo', media: '', caption: '' });
-      const bg = MC_BGS.includes(p.tag) ? p.tag : 'p';
-      return h.replace(/<div class="post-img"[\s\S]*?<span class="bigheart">/, `<div class="post-img" data-dbl="${p.id}" style="background:none"><div class="mc-text mc-bg-${bg} ${p.caption.length > 140 ? 'small' : ''}">${linkify(p.caption)}</div><span class="bigheart">`)
-        .replace(/<button data-dl="[^"]*"[^>]*>[\s\S]*?<\/button>/, '');
-    }
+    if (p && p.kind === 'text') return o.apply(this, arguments);
     const h = o.apply(this, arguments);
     if (p && Array.isArray(p.images) && p.images.length > 1) {
       const n = p.images.length;
@@ -84,9 +79,10 @@ async function mcNewPost() {
   if (first.length > 10) toast('Max 10 photos — kept the first 10');
   let vis = 'friends';
   const v = sheet(`<h2>New photo post</h2><div class="mc-thumbs" id="mcth"></div>
-    <textarea class="in" id="mccap" maxlength="1000" placeholder="Write a caption… (optional)"></textarea>
+    <input class="in" id="mctag" maxlength="32" placeholder="Tag (optional, e.g. #art, #vibe)" style="margin-bottom:8px">
+    <textarea class="in" id="mccap" maxlength="1000" placeholder="Write a description… (optional)"></textarea>
     <label class="f">Who can see it?</label><div class="seg"><button data-v="friends" class="on">👥 Friends only</button><button data-v="public">🌍 Everyone</button></div>
-    <p class="note">Photos only (up to 10). Swipe to see them all.</p><div class="err" id="mcerr"></div><button class="btn full" id="mcgo">Share post</button>`);
+    <p class="note">Images only (up to 10). Swipe to see them all.</p><div class="err" id="mcerr"></div><button class="btn full" id="mcgo">Share post</button>`);
   const urls = new Map();
   const draw = () => {
     const th = $('#mcth', v); if (!th) return;
@@ -102,7 +98,7 @@ async function mcNewPost() {
     const btn = $('#mcgo', v); btn.disabled = true; $('#mcerr', v).textContent = '';
     try {
       const up = []; for (let i = 0; i < files.length; i++) { btn.textContent = `Uploading ${i + 1}/${files.length}…`; up.push(await uploadImage(files[i], 1440)); }
-      await api('/post', { body: { kind: 'photo', media: up[0], images: up, caption: $('#mccap', v).value, visibility: vis } });
+      await api('/post', { body: { kind: 'photo', media: up[0], images: up, tag: $('#mctag', v).value, caption: $('#mccap', v).value, visibility: vis } });
       v.close(); toast(files.length > 1 ? `Posted ${files.length} photos! 📸` : 'Posted! 📸'); S.media.posts = null; if (S.tab === 'media' || S.tab === 'profile') renderTab();
     } catch (x) { $('#mcerr', v).textContent = x.message; btn.disabled = false; btn.textContent = 'Share post'; }
   };
