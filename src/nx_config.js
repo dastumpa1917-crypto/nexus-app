@@ -57,7 +57,7 @@
     // Collaborator & domain metadata
     collaboration: {
       repo: 'dastumpa1917-crypto/nexus-app',
-      domain: 'paradox-nexus.is-a.dev',
+      domain: 'open-nexus.is-a.dev',
       editors: []
     }
   };

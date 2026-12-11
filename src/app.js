@@ -6,8 +6,8 @@ const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const profLabel = u => (u && (u.display_name || u.username)) || 'PARADOX';
-const nxOriginBase = () => (window.location && window.location.origin ? window.location.origin : 'https://paradox-nexus.is-a.dev') + (window.location && window.location.pathname && window.location.pathname.endsWith('/') ? window.location.pathname : (window.location && window.location.pathname ? window.location.pathname.replace(/[^/]*$/, '') : '/'));
-const nxRedirectUrl = () => (window.location && window.location.origin ? window.location.origin + '/' : 'https://paradox-nexus.is-a.dev/');
+const nxOriginBase = () => (window.location && window.location.origin ? window.location.origin : 'https://open-nexus.is-a.dev') + (window.location && window.location.pathname && window.location.pathname.endsWith('/') ? window.location.pathname : (window.location && window.location.pathname ? window.location.pathname.replace(/[^/]*$/, '') : '/'));
+const nxRedirectUrl = () => (window.location && window.location.origin ? window.location.origin + '/' : 'https://open-nexus.is-a.dev/');
 const IC = {
   phone: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
   video: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>',

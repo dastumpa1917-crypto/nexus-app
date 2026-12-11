@@ -689,7 +689,7 @@
 
     const authRedirectUrl = () => (typeof window !== 'undefined' && window.location && window.location.origin)
       ? (window.location.origin + '/')
-      : 'https://paradox-nexus.is-a.dev/';
+      : 'https://open-nexus.is-a.dev/';
 
     if (cleanPath === '/signup') {
       const email = String(body.email || '').trim();
@@ -1778,7 +1778,7 @@
     if (typeof window !== 'undefined' && window.location && window.location.origin) {
       return window.location.origin + '/';
     }
-    return 'https://paradox-nexus.is-a.dev/';
+    return 'https://open-nexus.is-a.dev/';
   }
 
   async function signInWithOAuth(provider, extraOptions) {

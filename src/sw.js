@@ -1,5 +1,5 @@
-/* Nexus service worker v3.4: PWA installability + notifications + Web Push (root & subpath safe). */
-const SW_VERSION = 'nexus-v3.4';
+/* Nexus service worker v3.5: PWA installability + notifications + Web Push (root & subpath safe). */
+const SW_VERSION = 'nexus-v3.5';
 const swBase = () => (self.registration && self.registration.scope) || (self.location.origin + '/');
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
