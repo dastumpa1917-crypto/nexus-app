@@ -1,14 +1,6 @@
 {
- "built_at": "2026-12-11T15:10:49.018Z",
+ "built_at": "2026-12-11T15:42:19.162Z",
  "files": [
-  {
-   "rel": "CNAME",
-   "how": "copy",
-   "raw": 20,
-   "rawGz": 40,
-   "out": 20,
-   "outGz": 40
-  },
   {
    "rel": "app.js",
    "how": "terser",
