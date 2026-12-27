@@ -1693,9 +1693,16 @@
   }
 
   /* ---------- Supabase Realtime WebSockets (Messages, Feeds, Quickls, Notes) ---------- */
+  let rtReconnBound = false;
   function startRealtime() {
     if (!sb || !meRow || rtChannel) return;
-    rtChannel = sb.channel('nexus-live')
+    if (!rtReconnBound && typeof window !== 'undefined') {
+      rtReconnBound = true;
+      window.addEventListener('online', () => {
+        if (sb && meRow && !rtChannel) startRealtime();
+      });
+    }
+    const ch = sb.channel('nexus-live')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async payload => {
         const row = payload.new;
         if (!row) return;
@@ -1760,16 +1767,25 @@
       })
       .on('broadcast', { event: 'typing' }, ({ payload }) => {
         if (payload && payload.user_id !== (typeof S !== 'undefined' && S.me?.id) && typeof onEvent === 'function') onEvent('typing', payload);
-      })
-      .subscribe();
-    if (typeof RT !== 'undefined') RT.up = true;
+      });
+    rtChannel = ch;
+    ch.subscribe(status => {
+      if (rtChannel !== ch) return;
+      if (status === 'SUBSCRIBED') {
+        if (typeof RT !== 'undefined') { RT.up = true; RT.lastOk = Date.now(); RT.failN = 0; }
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        if (typeof RT !== 'undefined') { RT.up = false; RT.failN = (RT.failN || 0) + 1; }
+        if (status === 'CLOSED') rtChannel = null;
+      }
+    });
   }
 
   function stopRealtime() {
     rlLeave('leave').catch(() => {});
-    if (rtChannel && sb) {
-      sb.removeChannel(rtChannel).catch(() => {});
-      rtChannel = null;
+    const ch = rtChannel;
+    rtChannel = null;
+    if (ch && sb) {
+      sb.removeChannel(ch).catch(() => {});
     }
     if (typeof RT !== 'undefined') RT.up = false;
   }

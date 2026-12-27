@@ -2,17 +2,29 @@ name: Supabase Keep-Alive Ping
 
 on:
   schedule:
-    - cron: "0 0 */5 * *"
+    - cron: "0 6 */3 * *"
   workflow_dispatch:
 
 jobs:
   ping-supabase:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Supabase REST endpoint
+      - name: Ping Supabase Auth health and REST database
         run: |
-          curl -fsS -m 20 \
-            -H "apikey: sb_publishable_Y-bIcM5F3q3FV6ZWiTTAQQ_V9StRbgD" \
-            -H "Authorization: Bearer sb_publishable_Y-bIcM5F3q3FV6ZWiTTAQQ_V9StRbgD" \
-            "https://sjiqoutzldthztgtqajd.supabase.co/rest/v1/" >/dev/null
+          set -euo pipefail
+          SB_URL="https://sjiqoutzldthztgtqajd.supabase.co"
+          SB_KEY="sb_publishable_Y-bIcM5F3q3FV6ZWiTTAQQ_V9StRbgD"
+
+          AUTH_CODE=$(curl -sS -o /dev/null -w "%{http_code}" -m 20 \
+            -H "apikey: ${SB_KEY}" \
+            "${SB_URL}/auth/v1/health")
+          echo "Auth health HTTP ${AUTH_CODE}"
+          test "${AUTH_CODE}" -eq 200
+
+          DB_CODE=$(curl -sS -o /dev/null -w "%{http_code}" -m 20 \
+            -H "apikey: ${SB_KEY}" \
+            "${SB_URL}/rest/v1/profiles?select=id&limit=1")
+          echo "REST profiles ping HTTP ${DB_CODE}"
+          test "${DB_CODE}" -eq 200
+
           echo "Supabase keep-alive ping succeeded."
