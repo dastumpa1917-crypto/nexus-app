@@ -687,9 +687,7 @@
       return { token: data.session.access_token, me };
     }
 
-    const authRedirectUrl = () => (typeof window !== 'undefined' && window.location && window.location.origin)
-      ? (window.location.origin + '/')
-      : 'https://open-nexus.is-a.dev/';
+    const authRedirectUrl = () => getRedirectUrl();
 
     if (cleanPath === '/signup') {
       const email = String(body.email || '').trim();
@@ -1792,9 +1790,11 @@
 
   function getRedirectUrl() {
     if (typeof window !== 'undefined' && window.location && window.location.origin) {
-      return window.location.origin + '/';
+      const p = window.location.pathname || '/';
+      const base = p.endsWith('/') ? p : p.replace(/[^/]*$/, '');
+      return window.location.origin + base;
     }
-    return 'https://open-nexus.is-a.dev/';
+    return 'https://dastumpa1917-crypto.github.io/nexus-app/';
   }
 
   async function signInWithOAuth(provider, extraOptions) {

@@ -1,13 +1,13 @@
 {
- "built_at": "2026-12-27T14:12:42.726Z",
+ "built_at": "2027-01-01T10:11:58.692Z",
  "files": [
   {
    "rel": "app.js",
    "how": "terser",
-   "raw": 256523,
-   "rawGz": 73493,
-   "out": 217184,
-   "outGz": 65776
+   "raw": 256549,
+   "rawGz": 73489,
+   "out": 217212,
+   "outGz": 65771
   },
   {
    "rel": "fx/nx61_intro.mp4",
@@ -844,10 +844,10 @@
   {
    "rel": "nx_config.js",
    "how": "terser",
-   "raw": 4818,
-   "rawGz": 1788,
-   "out": 2787,
-   "outGz": 1210
+   "raw": 4838,
+   "rawGz": 1785,
+   "out": 2807,
+   "outGz": 1208
   },
   {
    "rel": "nx_cosmetics.css",
@@ -868,10 +868,10 @@
   {
    "rel": "nx_supabase.js",
    "how": "terser",
-   "raw": 82950,
-   "rawGz": 19226,
-   "out": 52009,
-   "outGz": 14407
+   "raw": 82948,
+   "rawGz": 19243,
+   "out": 52010,
+   "outGz": 14460
   },
   {
    "rel": "styles.css",
@@ -907,9 +907,9 @@
   }
  ],
  "total": {
-  "raw": 2380493,
-  "rawGz": 710440,
-  "min": 1876394,
-  "minGz": 615284
+  "raw": 2380537,
+  "rawGz": 710450,
+  "min": 1876443,
+  "minGz": 615330
  }
 }
