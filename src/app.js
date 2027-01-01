@@ -256,50 +256,9 @@ function wireUsernameSuggest(dn, un, stat, box, chips) {
 }
 let _nxInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _nxInstallPrompt = e; });
-const NX_APK_URL = 'https://github.com/dastumpa1917-crypto/nexus-app/releases/download/latest-apk/app-debug.apk';
-const NX_RELEASES_URL = 'https://github.com/dastumpa1917-crypto/nexus-app/releases';
-const NX_RELEASE_TAG_API = 'https://api.github.com/repos/dastumpa1917-crypto/nexus-app/releases/tags/latest-apk';
-const NX_RELEASE_LATEST_API = 'https://api.github.com/repos/dastumpa1917-crypto/nexus-app/releases/latest';
-let _nxResolvedApk = undefined; // undefined = unchecked, string = live URL, null = not published yet
-let _nxResolvePromise = null;
-async function nxResolveApkUrl(force = false) {
-  if (!force && _nxResolvedApk !== undefined) return _nxResolvedApk;
-  if (_nxResolvePromise && !force) return _nxResolvePromise;
-  _nxResolvePromise = (async () => {
-    for (const apiUrl of [NX_RELEASE_TAG_API, NX_RELEASE_LATEST_API]) {
-      try {
-        const res = await fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' } });
-        if (!res.ok) continue;
-        const data = await res.json();
-        const assets = Array.isArray(data && data.assets) ? data.assets : [];
-        const apk = assets.find(a => a && a.name === 'app-debug.apk')
-          || assets.find(a => a && /\.apk$/i.test(a.name || ''));
-        if (apk && apk.browser_download_url) {
-          _nxResolvedApk = apk.browser_download_url;
-          return _nxResolvedApk;
-        }
-      } catch {}
-    }
-    _nxResolvedApk = null;
-    return null;
-  })().finally(() => { _nxResolvePromise = null; });
-  return _nxResolvePromise;
-}
-function nxTriggerApkDownload(url) {
-  try {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'Nexus.apk';
-    a.rel = 'noopener noreferrer';
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => a.remove(), 1000);
-    return true;
-  } catch {
-    try { window.open(url, '_blank', 'noopener,noreferrer'); return true; } catch { return false; }
-  }
-}
+const NX_APK_URL = 'dl/Nexus.apk';
+const NX_APK_MIRROR_URL = 'https://github.com/dastumpa1917-crypto/nexus-app/releases/download/latest-apk/Nexus.apk';
+const NX_RELEASES_URL = 'https://github.com/dastumpa1917-crypto/nexus-app/releases/tag/latest-apk';
 function isBrowserVisit() {
   if (window.NexusAndroid || window.Capacitor || /NexusApp/i.test(navigator.userAgent)) return false;
   try {
@@ -311,17 +270,15 @@ function isBrowserVisit() {
 function apkCardHtml(id = 'nxApkCard') {
   return `<button type="button" class="nx-apk-card" id="${id}">
     <span class="nx-apk-ic">📱</span>
-    <span class="nx-apk-txt"><b>Get Nexus for Android (.apk)</b><small>v1.0.0 · Use without browser like a mobile app</small></span>
+    <span class="nx-apk-txt"><b>Get Nexus for Android (.apk)</b><small>v1.0.0 · 5.4 MB · Install without browser</small></span>
     <span class="nx-apk-go">Get App</span>
   </button>`;
 }
-async function openApkDownloadSheet() {
-  const liveUrl = _nxResolvedApk === undefined ? await nxResolveApkUrl() : _nxResolvedApk;
+function openApkDownloadSheet() {
   const v = sheet(`<div style="display:flex;align-items:center;gap:12px"><img src="logo.svg" width="44" height="44" alt="Nexus"><div><h2 style="margin:0">Nexus Mobile App</h2><small style="color:var(--muted)">by PARADOX · Run without browser</small></div></div>
-    <div class="nx-apk-badges"><span>v1.0.0 APK</span><span>Android 8.0+</span><span class="red">${liveUrl ? 'Ready to Download' : 'Building / PWA Ready'}</span></div>
-    ${liveUrl
-      ? `<a class="nx-apk-dl nx-apk-btn" href="${esc(liveUrl)}" download="Nexus.apk" rel="noopener noreferrer" id="nxSheetDl">⬇️ Download Nexus.apk</a>`
-      : `<div class="note" style="margin:8px 0 4px;text-align:center;color:#fde68a">APK build is being published — tap <b>Install Web App</b> below to install Nexus right now with no browser bar!</div>`}
+    <div class="nx-apk-badges"><span>v1.0.0 APK</span><span>Android 8.0+</span><span class="red">Direct Download · 5.4 MB</span></div>
+    <a class="nx-apk-dl nx-apk-btn" href="${NX_APK_URL}" download="Nexus.apk" id="nxSheetDl">⬇️ Download Nexus.apk</a>
+    <a class="nx-apk-fallback" href="${NX_APK_MIRROR_URL}" target="_blank" rel="noopener noreferrer" download="Nexus.apk">Backup Download Link (GitHub Releases) →</a>
     <div class="nx-apk-steps">
       <div class="nx-apk-step"><i>1</i><div><b>Download APK</b><small>Tap "Download Nexus.apk" above to save the installer.</small></div></div>
       <div class="nx-apk-step"><i>2</i><div><b>Allow Unknown Sources</b><small>If prompted, tap Settings → Allow from this source.</small></div></div>
@@ -330,9 +287,7 @@ async function openApkDownloadSheet() {
     <button type="button" class="btn full sec" id="nxInstallPwa">⚡ Install Web App (Instant PWA)</button>
     <a class="nx-apk-fallback" href="${NX_RELEASES_URL}" target="_blank" rel="noopener noreferrer">View Releases on GitHub →</a>`);
   const dlBtn = $('#nxSheetDl', v);
-  if (dlBtn) dlBtn.addEventListener('click', e => {
-    e.preventDefault();
-    nxTriggerApkDownload(liveUrl);
+  if (dlBtn) dlBtn.addEventListener('click', () => {
     toast('Downloading Nexus.apk… check your downloads 📱');
   });
   const pwa = $('#nxInstallPwa', v);
@@ -347,8 +302,6 @@ function showApkBrowserPopup(force) {
   if (!isBrowserVisit()) return;
   if (!force && sessionStorage.getItem('nx_apk_pop_x') === '1') return;
   if (document.getElementById('nxApkPopup')) return;
-  // Pre-resolve the APK release URL so tapping Download is instant and never hits a 404
-  nxResolveApkUrl().catch(() => {});
   const pop = document.createElement('div');
   pop.id = 'nxApkPopup';
   pop.className = 'nx-apk-pop' + (document.querySelector('.auth') ? ' on-auth' : '');
@@ -356,7 +309,7 @@ function showApkBrowserPopup(force) {
   pop.setAttribute('aria-label', 'Download Nexus APK');
   pop.innerHTML = `<span class="pop-ic"><img src="logo.svg" alt="Nexus"></span>
     <span class="pop-txt"><b>Download Nexus APK</b><small>Use without browser like a mobile app</small></span>
-    <button type="button" class="pop-dl" id="nxPopDl">⬇️ Download</button>
+    <a class="pop-dl" id="nxPopDl" href="${NX_APK_URL}" download="Nexus.apk">⬇️ Download</a>
     <button type="button" class="pop-x" id="nxPopX" aria-label="Close popup">✕</button>`;
   document.body.appendChild(pop);
   requestAnimationFrame(() => pop.classList.add('show'));
@@ -366,23 +319,9 @@ function showApkBrowserPopup(force) {
     setTimeout(() => pop.remove(), 260);
   };
   pop.querySelector('#nxPopX').onclick = closePop;
-  pop.querySelector('#nxPopDl').addEventListener('click', async () => {
-    const btn = pop.querySelector('#nxPopDl');
-    if (btn) btn.disabled = true;
-    try {
-      const liveUrl = _nxResolvedApk !== undefined ? _nxResolvedApk : await nxResolveApkUrl();
-      if (liveUrl) {
-        nxTriggerApkDownload(liveUrl);
-        toast('Downloading Nexus.apk… check your downloads 📱');
-        closePop();
-      } else {
-        closePop();
-        openApkDownloadSheet();
-      }
-    } catch {
-      closePop();
-      openApkDownloadSheet();
-    }
+  pop.querySelector('#nxPopDl').addEventListener('click', () => {
+    toast('Downloading Nexus.apk… check your downloads 📱');
+    setTimeout(closePop, 800);
   });
 }
 if (document.readyState === 'loading') {

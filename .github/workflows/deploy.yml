@@ -3,6 +3,9 @@ name: Deploy Nexus to GitHub Pages
 on:
   push:
     branches: ["main"]
+  workflow_run:
+    workflows: ["Build Nexus Android APK"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +19,7 @@ concurrency:
 
 jobs:
   build-and-deploy:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -31,6 +35,18 @@ jobs:
 
       - name: Install build dependencies & build site
         run: npm --prefix build install && node build/build.mjs
+
+      - name: Bundle latest Nexus.apk for same-origin download
+        run: |
+          mkdir -p site/dl
+          if curl -fsSL --retry 3 --retry-delay 2 -m 60 \
+            -o site/dl/Nexus.apk \
+            "https://github.com/dastumpa1917-crypto/nexus-app/releases/download/latest-apk/Nexus.apk"; then
+            ls -lh site/dl/Nexus.apk
+          else
+            echo "::warning::Could not fetch latest-apk release asset; keeping direct GitHub Release link fallback."
+            rm -f site/dl/Nexus.apk
+          fi
 
       - name: Add .nojekyll
         run: touch site/.nojekyll
