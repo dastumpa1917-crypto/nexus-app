@@ -16,7 +16,7 @@ import { minify as htmlMin } from 'html-minifier-terser';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(HERE, '../src');
 const OUT = path.resolve(HERE, '../site');
-const COPY_AS_IS = new Set(['worker.js', 'CNAME', '.nojekyll']);
+const COPY_AS_IS = new Set(['worker.js', 'CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml']);
 
 function walk(dir, base = dir) {
   const out = [];

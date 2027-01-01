@@ -1,5 +1,5 @@
 {
- "built_at": "2027-01-01T10:11:58.692Z",
+ "built_at": "2027-01-01T10:29:55.938Z",
  "files": [
   {
    "rel": "app.js",
@@ -36,10 +36,10 @@
   {
    "rel": "index.html",
    "how": "html-minifier",
-   "raw": 5633,
-   "rawGz": 1236,
-   "out": 6420,
-   "outGz": 1984
+   "raw": 7625,
+   "rawGz": 1785,
+   "out": 8398,
+   "outGz": 2556
   },
   {
    "rel": "lib/jsQR.js",
@@ -874,6 +874,22 @@
    "outGz": 14460
   },
   {
+   "rel": "robots.txt",
+   "how": "copy",
+   "raw": 93,
+   "rawGz": 107,
+   "out": 93,
+   "outGz": 107
+  },
+  {
+   "rel": "sitemap.xml",
+   "how": "copy",
+   "raw": 290,
+   "rawGz": 220,
+   "out": 290,
+   "outGz": 220
+  },
+  {
    "rel": "styles.css",
    "how": "csso",
    "raw": 47048,
@@ -907,9 +923,9 @@
   }
  ],
  "total": {
-  "raw": 2380537,
-  "rawGz": 710450,
-  "min": 1876443,
-  "minGz": 615330
+  "raw": 2382529,
+  "rawGz": 710999,
+  "min": 1878421,
+  "minGz": 615902
  }
 }
