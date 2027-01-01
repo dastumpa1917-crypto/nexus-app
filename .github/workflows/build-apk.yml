@@ -1,0 +1,93 @@
+name: Build Nexus Android APK
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "build/**"
+      - "scripts/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: "build-apk"
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install build deps & build Nexus web bundle
+        run: |
+          npm --prefix build ci || npm --prefix build install
+          node build/build.mjs
+
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Add Android platform, sync Capacitor & set permissions
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+          node scripts/prepare-android.mjs
+
+      - name: Build debug APK with Gradle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Stage APK release files
+        run: |
+          mkdir -p dist-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist-apk/app-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist-apk/Nexus.apk
+          ls -lh dist-apk/
+
+      - name: Upload Nexus APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Nexus-Android-APK
+          path: dist-apk/app-debug.apk
+          retention-days: 30
+
+      - name: Publish rolling latest-apk GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest-apk
+          target_commitish: ${{ github.sha }}
+          name: Nexus Android APK (Latest)
+          body: "Automated Android APK build of **Nexus by PARADOX**. Download `app-debug.apk` (or `Nexus.apk`) below to install on Android 8.0+."
+          draft: false
+          prerelease: false
+          make_latest: "true"
+          files: |
+            dist-apk/app-debug.apk
+            dist-apk/Nexus.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
